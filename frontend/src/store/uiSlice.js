@@ -19,6 +19,8 @@ const uiSlice = createSlice({
     isOnline: typeof navigator !== 'undefined' ? navigator.onLine : true,
     isSyncing: false,
     pendingSyncCount: 0,
+    lastSyncedAt: typeof localStorage !== 'undefined' ? localStorage.getItem('bolkhata_last_synced_at') : null,
+    syncError: null,
   },
   reducers: {
     openVoiceModal: (state) => {
@@ -56,8 +58,18 @@ const uiSlice = createSlice({
       state.isOnline = action.payload;
     },
     setSyncingState: (state, action) => {
-      state.isSyncing = action.payload.isSyncing;
-      state.pendingSyncCount = action.payload.pendingCount || 0;
+      if (action.payload.isSyncing !== undefined) {
+        state.isSyncing = action.payload.isSyncing;
+      }
+      if (action.payload.pendingCount !== undefined) {
+        state.pendingSyncCount = action.payload.pendingCount;
+      }
+      if (action.payload.lastSyncedAt !== undefined) {
+        state.lastSyncedAt = action.payload.lastSyncedAt;
+      }
+      if (action.payload.syncError !== undefined) {
+        state.syncError = action.payload.syncError;
+      }
     },
   },
 });

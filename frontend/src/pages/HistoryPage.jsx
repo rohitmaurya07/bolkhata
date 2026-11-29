@@ -24,9 +24,9 @@ export default function HistoryPage() {
 
   useEffect(() => {
     if (activePeriod === 'custom') {
-      dispatch(fetchTransactions({ period: 'custom', startDate, endDate }));
+      dispatch(fetchTransactions({ period: 'custom', startDate, endDate, limit: 'all' }));
     } else {
-      dispatch(fetchTransactions({ period: activePeriod }));
+      dispatch(fetchTransactions({ period: activePeriod, limit: 'all' }));
     }
   }, [dispatch, activePeriod, startDate, endDate]);
 
@@ -53,7 +53,7 @@ export default function HistoryPage() {
   const groupedTransactions = filteredTransactions.reduce((groups, txn) => {
     const dateObj = txn.date ? new Date(txn.date) : new Date();
     const dateKey = !isNaN(dateObj.getTime())
-      ? dateObj.toISOString().split('T')[0]
+      ? `${dateObj.getFullYear()}-${String(dateObj.getMonth() + 1).padStart(2, '0')}-${String(dateObj.getDate()).padStart(2, '0')}`
       : 'unknown';
 
     if (!groups[dateKey]) {

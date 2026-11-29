@@ -51,7 +51,7 @@ async function request(endpoint, options = {}) {
           message: 'Saved offline on your device',
         };
       }
-      if (endpoint.startsWith('/transactions') && options.method === 'GET') {
+      if (endpoint.startsWith('/transactions') && (!options.method || options.method === 'GET')) {
         const cached = await getCachedTransactions();
         return {
           success: true,

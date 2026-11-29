@@ -44,6 +44,10 @@ export async function saveOfflineTransaction(transaction) {
   // Also put into cache store so it appears in transaction history right away!
   await db.put('transactions_cache', record);
 
+  if (typeof window !== 'undefined') {
+    window.dispatchEvent(new CustomEvent('bolkhata:offline-queued'));
+  }
+
   return record;
 }
 
@@ -69,6 +73,15 @@ export async function removeOfflineTransaction(offlineId) {
 export async function clearOfflineQueue() {
   const db = await getBolKhataDB();
   await db.clear('offline_queue');
+  // Remove temporary offline-only records from cache so synced server records don't duplicate them
+  const cached = await db.getAll('transactions_cache');
+  const tx = db.transaction('transactions_cache', 'readwrite');
+  for (const item of cached) {
+    if (item?.isOffline) {
+      await tx.store.delete(item._id);
+    }
+  }
+  await tx.done;
 }
 
 /**

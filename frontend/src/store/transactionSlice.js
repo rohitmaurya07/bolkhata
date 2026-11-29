@@ -15,9 +15,10 @@ export const fetchTransactions = createAsyncThunk(
 
 export const fetchSummary = createAsyncThunk(
   'transactions/fetchSummary',
-  async ({ period = 'today', language = 'hi', startDate, endDate } = {}, { rejectWithValue }) => {
+  async ({ period = 'today', language, startDate, endDate } = {}, { rejectWithValue, getState }) => {
     try {
-      const res = await api.getTransactionSummary(period, language, startDate, endDate);
+      const lang = language || getState().auth?.language || 'hi';
+      const res = await api.getTransactionSummary(period, lang, startDate, endDate);
       return res;
     } catch (err) {
       return rejectWithValue(err.message);
@@ -89,6 +90,7 @@ const transactionSlice = createSlice({
       totalExpense: 0,
       totalIncome: 0,
       netBalance: 0,
+      transactionCount: 0,
       speechSummary: '',
       categoryBreakdown: [],
       topCategory: null,
@@ -143,6 +145,7 @@ const transactionSlice = createSlice({
           totalExpense: action.payload.totalExpense || 0,
           totalIncome: action.payload.totalIncome || 0,
           netBalance: action.payload.netBalance || 0,
+          transactionCount: action.payload.transactionCount || 0,
           speechSummary: action.payload.speechSummary || '',
           categoryBreakdown: action.payload.categoryBreakdown || [],
           topCategory: action.payload.topCategory || null,

@@ -47,3 +47,39 @@ test('TTS Service: Generates natural English speech summary', () => {
   assert.ok(speech.includes('received ₹500'));
 });
 
+test('TTS Service: Speaks all today expenses when expenses list is provided', () => {
+  const speech = generateSummarySpeech({
+    period: 'today',
+    totalExpense: 350,
+    totalIncome: 0,
+    netBalance: -350,
+    expenses: [
+      { amount: 200, categoryName: 'सब्ज़ी व राशन', description: 'Aloo' },
+      { amount: 150, categoryName: 'पेट्रोल व यात्रा', description: '' },
+    ],
+    transactionCount: 2,
+    language: 'hi'
+  });
+
+  assert.ok(speech.includes('200 रुपये Aloo'));
+  assert.ok(speech.includes('150 रुपये पेट्रोल व यात्रा'));
+});
+
+test('TTS Service: Speaks all today transactions (expenses and income)', () => {
+  const speech = generateSummarySpeech({
+    period: 'today',
+    totalExpense: 200,
+    totalIncome: 1000,
+    netBalance: 800,
+    transactions: [
+      { type: 'expense', amount: 200, categoryName: 'सब्ज़ी व राशन', description: 'Aloo' },
+      { type: 'income', amount: 1000, categoryName: 'वेतन व मज़दूरी', description: '' },
+    ],
+    transactionCount: 2,
+    language: 'hi'
+  });
+
+  assert.ok(speech.includes('200 रुपये खर्च Aloo'));
+  assert.ok(speech.includes('1000 रुपये आमदनी वेतन व मज़दूरी'));
+});
+

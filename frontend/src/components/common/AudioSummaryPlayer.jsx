@@ -6,16 +6,60 @@ import { getTranslation } from '../../utils/i18n.js';
 
 export default function AudioSummaryPlayer({ period = 'today', className = '' }) {
   const language = useSelector((state) => state.auth.language) || 'hi';
-  const summary = useSelector((state) => state.transactions.summary);
+  const { summary, items: transactions } = useSelector((state) => state.transactions);
   const { speak, stop, isSpeaking } = useSpeechSynthesis();
+
+  const buildFallbackSpeech = () => {
+    const todayStr = new Date().toDateString();
+    const todayItems = (transactions || []).filter((t) => {
+      if (period !== 'today') return true;
+      return new Date(t.date || t.createdAt).toDateString() === todayStr;
+    });
+
+    if (todayItems.length === 0) {
+      return getTranslation(language, 'noTransactions');
+    }
+
+    const totalExpense = Math.round(
+      todayItems
+        .filter((t) => t.type === 'expense')
+        .reduce((sum, t) => sum + (Number(t.amount) || 0), 0)
+    );
+    const totalIncome = Math.round(
+      todayItems
+        .filter((t) => t.type === 'income')
+        .reduce((sum, t) => sum + (Number(t.amount) || 0), 0)
+    );
+    const listText = todayItems
+      .map((t) => {
+        const label = t.description?.trim() || t.categoryName || getTranslation(language, 'categories', t.category || 'other');
+        const amt = Math.round(Number(t.amount) || 0);
+        if (language === 'hi') {
+          return `${amt} रुपये ${t.type === 'income' ? 'आमदनी' : 'खर्च'} ${label}`;
+        }
+        if (language === 'pa') {
+          return `${amt} ਰੁਪਏ ${t.type === 'income' ? 'ਆਮਦਨ' : 'ਖਰਚ'} ${label}`;
+        }
+        return `${t.type === 'income' ? 'received from' : 'spent on'} ${label} ₹${amt}`;
+      })
+      .join(', ');
+
+    if (language === 'hi') {
+      return `आज आपने ${totalExpense} रुपये खर्च किए${totalIncome > 0 ? ` और ${totalIncome} रुपये की आमदनी हुई` : ''}। आज के सभी लेनदेन: ${listText}।`;
+    }
+    if (language === 'pa') {
+      return `ਅੱਜ ਤੁਸੀਂ ${totalExpense} ਰੁਪਏ ਖਰਚ ਕੀਤੇ${totalIncome > 0 ? ` ਅਤੇ ${totalIncome} ਰੁਪਏ ਕਮਾਏ` : ''}। ਅੱਜ ਦੇ ਸਾਰੇ ਲੈਣ-ਦੇਣ: ${listText}।`;
+    }
+    return `Today, you spent ₹${totalExpense}${totalIncome > 0 ? ` and received ₹${totalIncome}` : ''}. All transactions: ${listText}.`;
+  };
+
+  const spokenText = summary?.speechSummary || buildFallbackSpeech();
 
   const handleToggle = () => {
     if (isSpeaking) {
       stop();
-    } else {
-      if (summary?.speechSummary) {
-        speak(summary.speechSummary, language);
-      }
+    } else if (spokenText) {
+      speak(spokenText, language);
     }
   };
 

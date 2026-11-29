@@ -11,6 +11,16 @@ import BigButton from '../common/BigButton.jsx';
 import { getTranslation } from '../../utils/i18n.js';
 import confetti from 'canvas-confetti';
 
+const EXPENSE_CATEGORIES = [
+  'groceries',
+  'travel',
+  'food',
+  'bills',
+  'health',
+  'shopping',
+  'other',
+];
+
 export default function VoiceConfirmationModal() {
   const dispatch = useDispatch();
   const { confirmationModal } = useSelector((state) => state.ui);
@@ -21,11 +31,18 @@ export default function VoiceConfirmationModal() {
 
   const [editableData, setEditableData] = useState(null);
   const [isEditing, setIsEditing] = useState(false);
+  const [categoryError, setCategoryError] = useState(false);
 
   useEffect(() => {
     if (parsedData) {
-      setEditableData({ ...parsedData });
+      const needsCategoryChoice =
+        parsedData.type === 'expense' && (isAmbiguous || !parsedData.category);
+      setEditableData({
+        ...parsedData,
+        category: needsCategoryChoice ? '' : parsedData.category,
+      });
       setIsEditing(isAmbiguous); // Open edit fields directly if input was ambiguous!
+      setCategoryError(false);
     }
   }, [parsedData, isAmbiguous]);
 
@@ -44,6 +61,12 @@ export default function VoiceConfirmationModal() {
   if (!isOpen || !editableData) return null;
 
   const handleConfirmSave = async () => {
+    if (editableData.type === 'expense' && !editableData.category) {
+      setCategoryError(true);
+      speak(getTranslation(language, 'pleaseSelectCategory'), language);
+      return;
+    }
+
     // If intent was planned expense
     if (editableData.source === 'planned' || editableData.action === 'planned_expense') {
       const dueDate = editableData.date ? new Date(editableData.date) : new Date();
@@ -134,7 +157,7 @@ export default function VoiceConfirmationModal() {
 
   return (
     <div className="fixed inset-0 z-50 bg-slate-950/75 backdrop-blur-sm flex flex-col justify-end sm:justify-center p-4">
-      <div className="relative w-full max-w-md mx-auto bg-white rounded-3xl p-6 shadow-2xl border border-warm-300 animate-slide-up flex flex-col">
+      <div className="relative w-full max-w-md mx-auto bg-white rounded-3xl p-6 shadow-2xl border border-warm-300 animate-slide-up flex flex-col max-h-[90vh] overflow-y-auto">
         {/* Header bar */}
         <div className="flex items-center justify-between pb-3 border-b border-warm-200">
           <div className="flex items-center gap-2">
@@ -200,7 +223,9 @@ export default function VoiceConfirmationModal() {
           )}
 
           <p className="text-base font-extrabold text-slate-800 mt-1">
-            {editableData.categoryName || getTranslation(language, 'categories', editableData.category)}
+            {editableData.category
+              ? editableData.categoryName || getTranslation(language, 'categories', editableData.category)
+              : getTranslation(language, 'selectCategory')}
           </p>
 
           {/* Raw spoken utterance with replay button */}
@@ -223,6 +248,62 @@ export default function VoiceConfirmationModal() {
             </div>
           )}
         </div>
+
+        {/* Visual Picture Category Picker for Expenses */}
+        {isExpense && (
+          <div
+            className={`mb-4 p-2.5 rounded-2xl border transition-all ${
+              categoryError
+                ? 'bg-rose-50 border-rose-400 ring-2 ring-rose-300/50'
+                : !editableData.category
+                ? 'bg-amber-50/70 border-amber-200'
+                : 'bg-warm-50 border-warm-200'
+            }`}
+          >
+            <p className="text-[11px] font-extrabold text-slate-600 uppercase tracking-wider mb-2">
+              {getTranslation(language, 'selectCategory')}
+            </p>
+            {categoryError && (
+              <p className="text-xs font-bold text-rose-700 mb-2">
+                {getTranslation(language, 'pleaseSelectCategory')}
+              </p>
+            )}
+            <div className="grid grid-cols-4 gap-1.5">
+              {EXPENSE_CATEGORIES.map((catKey) => {
+                const isSelected = editableData.category === catKey;
+                return (
+                  <button
+                    key={catKey}
+                    type="button"
+                    onClick={() => {
+                      setEditableData({
+                        ...editableData,
+                        category: catKey,
+                        categoryName: getTranslation(language, 'categories', catKey),
+                      });
+                      setCategoryError(false);
+                    }}
+                    className={`relative flex flex-col items-center p-1.5 rounded-xl border transition-all active:scale-95 ${
+                      isSelected
+                        ? 'bg-brand-50 border-brand-500 ring-2 ring-brand-500/30 shadow-sm'
+                        : 'bg-white border-warm-300'
+                    }`}
+                  >
+                    {isSelected && (
+                      <span className="absolute -top-1 -right-1 w-4 h-4 rounded-full bg-brand-600 text-white flex items-center justify-center">
+                        <Check size={10} strokeWidth={3} />
+                      </span>
+                    )}
+                    <CategoryIcon category={catKey} size="sm" />
+                    <span className="text-[10px] font-bold text-slate-700 mt-1 text-center line-clamp-1">
+                      {getTranslation(language, 'categories', catKey)}
+                    </span>
+                  </button>
+                );
+              })}
+            </div>
+          </div>
+        )}
 
         {/* Details Checklist (Payment method, date, description) */}
         <div className="space-y-2 mb-5 text-sm">

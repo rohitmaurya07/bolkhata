@@ -12,7 +12,9 @@ import {
   Wifi,
   WifiOff,
   RefreshCw,
-  Check
+  CheckCircle2,
+  AlertCircle,
+  Clock
 } from 'lucide-react';
 import { setLanguage, logoutUser, updateUserProfile } from '../store/authSlice.js';
 import { useSpeechSynthesis } from '../hooks/useSpeechSynthesis.js';
@@ -24,9 +26,9 @@ export default function SettingsPage() {
   const dispatch = useDispatch();
   const navigate = useNavigate();
   const { language, user, isAuthenticated } = useSelector((state) => state.auth);
-  const { isOnline, isSyncing } = useSelector((state) => state.ui);
+  const { isOnline, isSyncing, pendingSyncCount, lastSyncedAt, syncError } = useSelector((state) => state.ui);
   const { speak } = useSpeechSynthesis();
-  const { syncPendingQueue } = useOfflineSync();
+  const { syncNow } = useOfflineSync();
 
   const languages = [
     { code: 'hi', label: 'हिन्दी', desc: 'Hindi' },
@@ -174,18 +176,56 @@ export default function SettingsPage() {
             </span>
           </div>
 
-          {isOnline && (
+          {isOnline && isAuthenticated && (
             <button
-              onClick={syncPendingQueue}
+              onClick={syncNow}
               disabled={isSyncing}
               type="button"
-              className="flex items-center gap-1 px-3 py-1.5 rounded-xl bg-warm-200 hover:bg-warm-300 text-slate-700 text-xs font-bold active:scale-95"
+              className="flex items-center gap-1.5 px-3 py-1.5 rounded-xl bg-warm-200 hover:bg-warm-300 disabled:opacity-60 text-slate-700 text-xs font-bold active:scale-95 transition-all"
             >
               <RefreshCw size={14} className={isSyncing ? 'animate-spin' : ''} />
-              <span>Sync Now</span>
+              <span>{isSyncing ? 'Syncing...' : getTranslation(language, 'syncNow')}</span>
             </button>
           )}
         </div>
+
+        {/* Sync Status Indicator */}
+        <div className="flex items-center justify-between gap-2 px-3 py-2 rounded-2xl bg-warm-50 border border-warm-200 text-xs">
+          {isSyncing ? (
+            <div className="flex items-center gap-1.5 text-blue-700 font-bold">
+              <RefreshCw size={14} className="animate-spin" />
+              <span>{getTranslation(language, 'syncing')}</span>
+            </div>
+          ) : !isAuthenticated ? (
+            <div className="flex items-center gap-1.5 text-slate-600 font-semibold">
+              <Clock size={14} className="text-slate-400" />
+              <span>{getTranslation(language, 'loginToSync')}</span>
+            </div>
+          ) : syncError ? (
+            <div className="flex items-center gap-1.5 text-rose-700 font-bold">
+              <AlertCircle size={14} />
+              <span>{getTranslation(language, 'syncFailed')}: {syncError}</span>
+            </div>
+          ) : pendingSyncCount > 0 ? (
+            <div className="flex items-center gap-1.5 text-amber-700 font-bold">
+              <Clock size={14} />
+              <span>{pendingSyncCount} {getTranslation(language, 'pendingSync')}</span>
+            </div>
+          ) : (
+            <div className="flex items-center justify-between w-full gap-2">
+              <div className="flex items-center gap-1.5 text-emerald-700 font-bold">
+                <CheckCircle2 size={14} />
+                <span>{lastSyncedAt ? getTranslation(language, 'synced') : 'Ready to sync'}</span>
+              </div>
+              {lastSyncedAt && (
+                <span className="text-[11px] text-slate-500 font-medium">
+                  {getTranslation(language, 'lastSynced')}: {new Date(lastSyncedAt).toLocaleTimeString([], { hour: '2-digit', minute: '2-digit' })}
+                </span>
+              )}
+            </div>
+          )}
+        </div>
+
         <p className="text-xs text-slate-500">
           BolKhata stores all records locally in IndexedDB when you are disconnected and synchronizes them to MongoDB Atlas as soon as you reconnect.
         </p>

@@ -117,7 +117,7 @@ export const createTransaction = async (req, res, next) => {
  */
 export const getTransactions = async (req, res, next) => {
   try {
-    const { period, type, category, startDate, endDate, limit = 50, page = 1, search } = req.query;
+    const { period, type, category, startDate, endDate, limit, page = 1, search } = req.query;
 
     const query = { user: req.user._id };
 
@@ -152,16 +152,18 @@ export const getTransactions = async (req, res, next) => {
       ];
     }
 
-    const pageNum = parseInt(page, 10);
-    const limitNum = parseInt(limit, 10);
-    const skip = (pageNum - 1) * limitNum;
+    const hasExplicitLimit = limit !== undefined && limit !== '' && limit !== 'all' && Number(limit) > 0;
+    const pageNum = Math.max(1, parseInt(page, 10) || 1);
+    const limitNum = hasExplicitLimit ? parseInt(limit, 10) : 0;
+    const skip = hasExplicitLimit ? (pageNum - 1) * limitNum : 0;
+
+    let findQuery = Transaction.find(query).sort({ date: -1, createdAt: -1 });
+    if (hasExplicitLimit) {
+      findQuery = findQuery.skip(skip).limit(limitNum);
+    }
 
     const [transactions, total] = await Promise.all([
-      Transaction.find(query)
-        .sort({ date: -1, createdAt: -1 })
-        .skip(skip)
-        .limit(limitNum)
-        .lean(),
+      findQuery.lean(),
       Transaction.countDocuments(query),
     ]);
 
@@ -170,7 +172,7 @@ export const getTransactions = async (req, res, next) => {
       count: transactions.length,
       total,
       page: pageNum,
-      pages: Math.ceil(total / limitNum),
+      pages: hasExplicitLimit ? Math.ceil(total / limitNum) : 1,
       data: transactions,
     });
   } catch (err) {
@@ -193,14 +195,24 @@ export const getTransactionSummary = async (req, res, next) => {
     const transactions = await Transaction.find({
       user: req.user._id,
       date: { $gte: start, $lte: end },
-    }).lean();
+    })
+      .sort({ date: -1, createdAt: -1 })
+      .lean();
 
     let totalExpense = 0;
     let totalIncome = 0;
     const categoryTotals = {};
+    const allTransactions = [];
 
     transactions.forEach((t) => {
       const amt = Number(t.amount) || 0;
+      allTransactions.push({
+        type: t.type,
+        amount: amt,
+        category: t.category || 'other',
+        categoryName: t.categoryName || t.category || 'Other',
+        description: t.description || '',
+      });
       if (t.type === 'expense') {
         totalExpense += amt;
         const catKey = t.category || 'other';
@@ -234,6 +246,7 @@ export const getTransactionSummary = async (req, res, next) => {
       totalIncome,
       netBalance,
       topCategory,
+      transactions: allTransactions,
       transactionCount: transactions.length,
       language: userLang,
       currencySymbol: req.user.currencySymbol || '₹',

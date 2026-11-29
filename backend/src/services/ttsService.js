@@ -9,6 +9,8 @@ export function generateSummarySpeech({
   totalIncome = 0,
   netBalance = 0,
   topCategory = null,
+  expenses = [],
+  transactions = [],
   transactionCount = 0,
   language = 'hi',
   currencySymbol = '₹'
@@ -16,6 +18,17 @@ export function generateSummarySpeech({
   const expense = Math.round(totalExpense);
   const income = Math.round(totalIncome);
   const balance = Math.round(netBalance);
+
+  const formatItemLabel = (item) => {
+    const desc = item?.description?.trim();
+    const cat = item?.categoryName || item?.category || '';
+    if (desc && cat && desc.toLowerCase() !== cat.toLowerCase()) {
+      return `${desc} (${cat})`;
+    }
+    return desc || cat || (language === 'hi' ? 'अन्य' : language === 'pa' ? 'ਹੋਰ' : 'Other');
+  };
+
+  const allItems = Array.isArray(transactions) && transactions.length > 0 ? transactions : null;
 
   if (language === 'hi') {
     const periodLabel = period === 'today' ? 'आज' :
@@ -34,7 +47,21 @@ export function generateSummarySpeech({
       speech += `।`;
     }
 
-    if (topCategory && topCategory.amount > 0) {
+    if (allItems) {
+      const itemsText = allItems
+        .map((item) => {
+          const amt = Math.round(Number(item.amount) || 0);
+          const kind = item.type === 'income' ? 'आमदनी' : 'खर्च';
+          return `${amt} रुपये ${kind} ${formatItemLabel(item)}`;
+        })
+        .join(', ');
+      speech += ` ${periodLabel} के सभी लेनदेन: ${itemsText}।`;
+    } else if (Array.isArray(expenses) && expenses.length > 0) {
+      const itemsText = expenses
+        .map((item) => `${Math.round(Number(item.amount) || 0)} रुपये ${formatItemLabel(item)}`)
+        .join(', ');
+      speech += ` ${periodLabel} के सभी खर्च: ${itemsText}।`;
+    } else if (topCategory && topCategory.amount > 0) {
       speech += ` सबसे ज्यादा खर्च ${topCategory.amount} रुपये ${topCategory.name} पर हुआ।`;
     }
 
@@ -65,7 +92,21 @@ export function generateSummarySpeech({
       speech += `।`;
     }
 
-    if (topCategory && topCategory.amount > 0) {
+    if (allItems) {
+      const itemsText = allItems
+        .map((item) => {
+          const amt = Math.round(Number(item.amount) || 0);
+          const kind = item.type === 'income' ? 'ਆਮਦਨ' : 'ਖਰਚ';
+          return `${amt} ਰੁਪਏ ${kind} ${formatItemLabel(item)}`;
+        })
+        .join(', ');
+      speech += ` ${periodLabel} ਦੇ ਸਾਰੇ ਲੈਣ-ਦੇਣ: ${itemsText}।`;
+    } else if (Array.isArray(expenses) && expenses.length > 0) {
+      const itemsText = expenses
+        .map((item) => `${Math.round(Number(item.amount) || 0)} ਰੁਪਏ ${formatItemLabel(item)}`)
+        .join(', ');
+      speech += ` ${periodLabel} ਦੇ ਸਾਰੇ ਖਰਚੇ: ${itemsText}।`;
+    } else if (topCategory && topCategory.amount > 0) {
       speech += ` ਸਭ ਤੋਂ ਵੱਧ ਖਰਚਾ ${topCategory.amount} ਰੁਪਏ ${topCategory.name} ਤੇ ਹੋਇਆ।`;
     }
 
@@ -96,7 +137,21 @@ export function generateSummarySpeech({
     speech += `.`;
   }
 
-  if (topCategory && topCategory.amount > 0) {
+  if (allItems) {
+    const itemsText = allItems
+      .map((item) => {
+        const amt = Math.round(Number(item.amount) || 0);
+        const verb = item.type === 'income' ? 'received from' : 'spent on';
+        return `${verb} ${formatItemLabel(item)} ${currencySymbol}${amt}`;
+      })
+      .join(', ');
+    speech += ` All transactions: ${itemsText}.`;
+  } else if (Array.isArray(expenses) && expenses.length > 0) {
+    const itemsText = expenses
+      .map((item) => `${currencySymbol}${Math.round(Number(item.amount) || 0)} for ${formatItemLabel(item)}`)
+      .join(', ');
+    speech += ` All expenses: ${itemsText}.`;
+  } else if (topCategory && topCategory.amount > 0) {
     speech += ` Highest spending was ${currencySymbol}${topCategory.amount} on ${topCategory.name}.`;
   }
 

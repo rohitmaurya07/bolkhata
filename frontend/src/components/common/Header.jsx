@@ -1,7 +1,7 @@
 import React from 'react';
 import { useDispatch, useSelector } from 'react-redux';
 import { useNavigate, useLocation } from 'react-router-dom';
-import { Globe, WifiOff, Volume2, User as UserIcon } from 'lucide-react';
+import { Globe, WifiOff, Volume2, User as UserIcon, RefreshCw, CheckCircle2, AlertCircle } from 'lucide-react';
 import { setLanguage } from '../../store/authSlice.js';
 import { getTranslation } from '../../utils/i18n.js';
 import { useSpeechSynthesis } from '../../hooks/useSpeechSynthesis.js';
@@ -11,7 +11,7 @@ export default function Header() {
   const navigate = useNavigate();
   const location = useLocation();
   const { language, user, isAuthenticated } = useSelector((state) => state.auth);
-  const { isOnline, isSyncing, pendingSyncCount } = useSelector((state) => state.ui);
+  const { isOnline, isSyncing, pendingSyncCount, lastSyncedAt, syncError } = useSelector((state) => state.ui);
   const summary = useSelector((state) => state.transactions.summary);
   const { speak } = useSpeechSynthesis();
 
@@ -69,15 +69,50 @@ export default function Header() {
               className="flex items-center gap-1 px-2 py-1 rounded-full bg-amber-100 text-amber-800 text-xs font-semibold"
             >
               <WifiOff size={13} />
-              <span>Offline</span>
+              <span>Offline{pendingSyncCount > 0 ? ` (${pendingSyncCount})` : ''}</span>
             </div>
           )}
 
-          {/* Syncing Badge */}
-          {isSyncing && (
-            <div className="px-2 py-1 rounded-full bg-blue-100 text-blue-800 text-xs font-semibold animate-pulse">
-              Syncing...
+          {/* Sync Status Badge */}
+          {isOnline && isSyncing && (
+            <div className="flex items-center gap-1 px-2 py-1 rounded-full bg-blue-100 text-blue-800 text-xs font-semibold">
+              <RefreshCw size={12} className="animate-spin" />
+              <span>Syncing...</span>
             </div>
+          )}
+
+          {isOnline && !isSyncing && syncError && (
+            <button
+              type="button"
+              onClick={() => navigate('/settings')}
+              title={syncError}
+              className="flex items-center gap-1 px-2 py-1 rounded-full bg-rose-100 text-rose-800 text-xs font-semibold"
+            >
+              <AlertCircle size={12} />
+              <span>{getTranslation(language, 'syncFailed')}</span>
+            </button>
+          )}
+
+          {isOnline && !isSyncing && !syncError && pendingSyncCount > 0 && (
+            <button
+              type="button"
+              onClick={() => navigate('/settings')}
+              className="flex items-center gap-1 px-2 py-1 rounded-full bg-amber-100 text-amber-800 text-xs font-semibold"
+            >
+              <span>{pendingSyncCount} {getTranslation(language, 'pendingSync')}</span>
+            </button>
+          )}
+
+          {isOnline && !isSyncing && !syncError && pendingSyncCount === 0 && isAuthenticated && lastSyncedAt && (
+            <button
+              type="button"
+              onClick={() => navigate('/settings')}
+              title={`${getTranslation(language, 'lastSynced')}: ${new Date(lastSyncedAt).toLocaleTimeString([], { hour: '2-digit', minute: '2-digit' })}`}
+              className="flex items-center gap-1 px-2 py-1 rounded-full bg-emerald-100 text-emerald-800 text-xs font-semibold"
+            >
+              <CheckCircle2 size={12} />
+              <span>{getTranslation(language, 'synced')}</span>
+            </button>
           )}
 
           {/* Audio Overview Button */}

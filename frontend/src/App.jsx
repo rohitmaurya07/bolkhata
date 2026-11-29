@@ -27,7 +27,7 @@ export default function App() {
   const location = useLocation();
 
   // Initialize offline sync monitor
-  useOfflineSync();
+  useOfflineSync({ autoMonitor: true });
 
   useEffect(() => {
     dispatch(loadUser());
