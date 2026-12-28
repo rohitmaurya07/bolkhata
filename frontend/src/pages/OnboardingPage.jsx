@@ -42,9 +42,11 @@ export default function OnboardingPage() {
       {/* Top Header */}
       <div className="flex items-center justify-between pt-2">
         <div className="flex items-center gap-2.5">
-          <div className="w-11 h-11 rounded-2xl bg-primary-500 text-white flex items-center justify-center font-black text-lg shadow-card">
-            बोल
-          </div>
+          <img
+            src="/logo.png"
+            alt="BolKhata"
+            className="w-11 h-11 rounded-2xl object-cover border border-surface-border shadow-card shrink-0"
+          />
           <span className="font-black text-xl text-ink-primary">BolKhata</span>
         </div>
 

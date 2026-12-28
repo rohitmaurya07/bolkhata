@@ -34,9 +34,11 @@ export default function Header() {
           aria-label={getTranslation(language, 'appName')}
           className="min-h-[48px] flex items-center gap-2.5 text-left rounded-2xl pr-2 active:scale-[0.98] transition-transform"
         >
-          <div className="w-11 h-11 rounded-2xl bg-primary-500 text-white flex items-center justify-center font-black text-lg shadow-card shrink-0">
-            बोल
-          </div>
+          <img
+            src="/logo.png"
+            alt={getTranslation(language, 'appName')}
+            className="w-11 h-11 rounded-2xl object-cover border border-surface-border shadow-card shrink-0"
+          />
           <div>
             <h1 className="font-black text-lg leading-tight text-ink-primary tracking-tight">
               {getTranslation(language, 'appName')}
