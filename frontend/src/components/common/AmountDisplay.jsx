@@ -6,22 +6,23 @@ export default function AmountDisplay({
   currencySymbol = '₹',
   size = 'md',
   showSign = false,
-  className = ''
+  className = '',
 }) {
-  const formatted = Math.abs(Number(amount) || 0).toLocaleString('en-IN');
+  const numericAmount = Number(amount) || 0;
+  const formatted = Math.abs(numericAmount).toLocaleString('en-IN');
 
   const sizeClasses = {
-    sm: 'text-lg font-semibold',
-    md: 'text-2xl font-bold',
-    lg: 'text-4xl font-extrabold tracking-tight',
-    xl: 'text-5xl font-black tracking-tight',
+    sm: 'text-base font-bold',
+    md: 'text-xl font-extrabold',
+    lg: 'text-3xl font-black tracking-tight',
+    xl: 'text-4xl font-black tracking-tight',
   };
 
   const typeClasses = {
-    expense: 'text-rose-600',
-    income: 'text-emerald-600',
-    neutral: 'text-slate-900',
-    balance: Number(amount) >= 0 ? 'text-emerald-700' : 'text-rose-600',
+    expense: 'text-expense-700',
+    income: 'text-income-700',
+    neutral: 'text-ink-primary',
+    balance: numericAmount >= 0 ? 'text-income-700' : 'text-expense-700',
   };
 
   const sign = showSign
@@ -29,17 +30,18 @@ export default function AmountDisplay({
       ? '-'
       : type === 'income'
       ? '+'
-      : Number(amount) < 0
+      : numericAmount < 0
       ? '-'
       : ''
     : '';
 
   return (
-    <span className={`inline-flex items-baseline font-sans ${sizeClasses[size] || sizeClasses.md} ${typeClasses[type] || typeClasses.neutral} ${className}`}>
-      {sign}
-      <span className="text-[0.85em] font-medium mr-0.5">{currencySymbol}</span>
+    <span
+      className={`inline-flex items-baseline font-sans tabular-nums ${sizeClasses[size] || sizeClasses.md} ${typeClasses[type] || typeClasses.neutral} ${className}`}
+    >
+      {sign && <span className="mr-0.5">{sign}</span>}
+      <span className="text-[0.85em] font-bold mr-0.5">{currencySymbol}</span>
       {formatted}
     </span>
   );
 }
-

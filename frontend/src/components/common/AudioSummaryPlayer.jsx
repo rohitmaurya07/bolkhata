@@ -1,6 +1,6 @@
 import React from 'react';
 import { useSelector } from 'react-redux';
-import { Volume2, VolumeX, Sparkles } from 'lucide-react';
+import { Volume2, VolumeX } from 'lucide-react';
 import { useSpeechSynthesis } from '../../hooks/useSpeechSynthesis.js';
 import { getTranslation } from '../../utils/i18n.js';
 
@@ -64,56 +64,53 @@ export default function AudioSummaryPlayer({ period = 'today', className = '' })
   };
 
   return (
-    <div className={`p-4 rounded-3xl bg-gradient-to-r from-emerald-50 via-teal-50 to-brand-50 border border-brand-200/80 shadow-soft ${className}`}>
+    <div className={`p-4 rounded-2xl bg-secondary-50 border border-secondary-200 shadow-card ${className}`}>
       <div className="flex items-center justify-between gap-3">
-        <div className="flex items-center gap-3">
-          <div className="w-12 h-12 rounded-2xl bg-brand-500 text-white flex items-center justify-center shadow-sm">
-            <Volume2 size={24} className={isSpeaking ? 'animate-bounce' : ''} />
+        <div className="flex items-center gap-3 min-w-0">
+          <div className="w-12 h-12 rounded-2xl bg-secondary-500 text-white flex items-center justify-center shrink-0 shadow-card">
+            <Volume2 size={24} aria-hidden="true" />
           </div>
-          <div>
-            <h3 className="font-bold text-slate-900 text-base flex items-center gap-1.5">
-              <span>{getTranslation(language, 'listenSummary')}</span>
-              <Sparkles size={14} className="text-amber-500" />
+          <div className="min-w-0">
+            <h3 className="font-extrabold text-ink-primary text-base leading-snug">
+              {getTranslation(language, 'listenSummary')}
             </h3>
-            <p className="text-xs text-slate-500 font-medium">
+            <p className="text-sm text-secondary-700 font-semibold truncate">
               {summary?.transactionCount > 0
-                ? `${summary.transactionCount} transactions recorded`
+                ? `${summary.transactionCount} ${getTranslation(language, 'transactionsRecorded')}`
                 : getTranslation(language, 'noTransactions')}
             </p>
           </div>
         </div>
 
-        {/* Play / Stop Audio Toggle Button */}
         <button
           onClick={handleToggle}
           type="button"
-          className={`flex items-center gap-2 px-4 py-2.5 rounded-2xl font-bold text-sm shadow-sm transition-all active:scale-95 ${
+          aria-label={isSpeaking ? getTranslation(language, 'stopListening') : getTranslation(language, 'listenSummary')}
+          className={`min-h-[48px] px-4 py-2.5 rounded-2xl font-bold text-sm flex items-center gap-2 shrink-0 transition-colors shadow-card ${
             isSpeaking
-              ? 'bg-rose-500 text-white animate-pulse'
-              : 'bg-brand-600 text-white hover:bg-brand-700'
+              ? 'bg-danger-600 text-white hover:bg-danger-700'
+              : 'bg-secondary-500 text-white hover:bg-secondary-600'
           }`}
         >
           {isSpeaking ? (
             <>
-              <VolumeX size={18} />
+              <VolumeX size={18} aria-hidden="true" />
               <span>{getTranslation(language, 'stopListening')}</span>
             </>
           ) : (
             <>
-              <Volume2 size={18} />
-              <span>Play</span>
+              <Volume2 size={18} aria-hidden="true" />
+              <span>{getTranslation(language, 'play')}</span>
             </>
           )}
         </button>
       </div>
 
-      {/* Spoken subtitle card */}
       {summary?.speechSummary && (
-        <div className="mt-3 pt-3 border-t border-brand-200/60 text-xs text-slate-700 italic leading-relaxed">
+        <p className="mt-3 pt-3 border-t border-secondary-200 text-sm text-ink-primary leading-relaxed" aria-live="polite">
           &ldquo;{summary.speechSummary}&rdquo;
-        </div>
+        </p>
       )}
     </div>
   );
 }
-

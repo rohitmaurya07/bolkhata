@@ -2,7 +2,7 @@ import React, { useState } from 'react';
 import { useDispatch, useSelector } from 'react-redux';
 import { useNavigate, Link } from 'react-router-dom';
 import { LogIn, ArrowLeft, UserCheck } from 'lucide-react';
-import { loginUser, clearAuthError } from '../store/authSlice.js';
+import { loginUser } from '../store/authSlice.js';
 import BigButton from '../components/common/BigButton.jsx';
 import { getTranslation } from '../utils/i18n.js';
 
@@ -26,7 +26,6 @@ export default function LoginPage() {
   };
 
   const handleDemoLogin = async () => {
-    // Quick Demo account for 1-click test
     const res = await dispatch(loginUser({ identifier: 'demo@bolkhata.com', password: 'password123' }));
     if (res.meta.requestStatus === 'fulfilled') {
       navigate('/');
@@ -34,52 +33,55 @@ export default function LoginPage() {
   };
 
   return (
-    <div className="pb-24 pt-6 px-4 max-w-md mx-auto space-y-6">
+    <div className="pb-28 pt-4 px-4 space-y-6">
       <div className="flex items-center gap-3">
         <button
           onClick={() => navigate('/')}
           type="button"
-          className="p-2 rounded-2xl bg-white border border-warm-300 text-slate-700 active:scale-95"
+          aria-label={getTranslation(language, 'cancel')}
+          className="min-w-[48px] min-h-[48px] rounded-2xl bg-surface-card border border-surface-border text-ink-primary flex items-center justify-center active:scale-95 shadow-card"
         >
-          <ArrowLeft size={20} />
+          <ArrowLeft size={22} />
         </button>
-        <h2 className="text-2xl font-black text-slate-900">
+        <h2 className="text-2xl font-black text-ink-primary">
           {getTranslation(language, 'login')}
         </h2>
       </div>
 
       {error && (
-        <div className="p-3.5 rounded-2xl bg-rose-50 border border-rose-200 text-rose-700 text-xs font-bold">
+        <div role="alert" className="p-4 rounded-2xl bg-danger-50 border border-danger-200 text-danger-800 text-sm font-bold">
           {error}
         </div>
       )}
 
-      <form onSubmit={handleSubmit} className="space-y-4">
+      <form onSubmit={handleSubmit} className="p-5 rounded-3xl bg-surface-card border border-surface-border shadow-card space-y-4">
         <div>
-          <label className="text-xs font-bold text-slate-600 mb-1.5 block">
-            {getTranslation(language, 'phoneOrEmail')}:
+          <label htmlFor="login-identifier" className="text-sm font-bold text-ink-primary mb-1.5 block">
+            {getTranslation(language, 'phoneOrEmail')}
           </label>
           <input
+            id="login-identifier"
             type="text"
             value={identifier}
             onChange={(e) => setIdentifier(e.target.value)}
-            placeholder="e.g. 9876543210"
+            placeholder={getTranslation(language, 'phonePlaceholder')}
             required
-            className="w-full p-3.5 rounded-2xl bg-white border border-warm-300 text-base font-semibold text-slate-900 focus:outline-none focus:border-brand-500 shadow-sm"
+            className="w-full min-h-[52px] p-3.5 rounded-2xl bg-surface-base border border-surface-strong text-base font-semibold text-ink-primary focus:outline-none focus:border-primary-500"
           />
         </div>
 
         <div>
-          <label className="text-xs font-bold text-slate-600 mb-1.5 block">
-            {getTranslation(language, 'password')}:
+          <label htmlFor="login-password" className="text-sm font-bold text-ink-primary mb-1.5 block">
+            {getTranslation(language, 'password')}
           </label>
           <input
+            id="login-password"
             type="password"
             value={password}
             onChange={(e) => setPassword(e.target.value)}
             placeholder="••••••••"
             required
-            className="w-full p-3.5 rounded-2xl bg-white border border-warm-300 text-base font-semibold text-slate-900 focus:outline-none focus:border-brand-500 shadow-sm"
+            className="w-full min-h-[52px] p-3.5 rounded-2xl bg-surface-base border border-surface-strong text-base font-semibold text-ink-primary focus:outline-none focus:border-primary-500"
           />
         </div>
 
@@ -92,27 +94,26 @@ export default function LoginPage() {
             size="xl"
             className="w-full"
           >
-            {isLoading ? 'Checking...' : getTranslation(language, 'login')}
+            {isLoading ? getTranslation(language, 'checking') : getTranslation(language, 'login')}
           </BigButton>
         </div>
       </form>
 
-      {/* Demo Account 1-Tap Login */}
-      <div className="pt-2">
+      <div>
         <button
           onClick={handleDemoLogin}
           type="button"
-          className="w-full py-3 px-4 rounded-2xl bg-warm-200 hover:bg-warm-300 text-slate-800 text-xs font-bold flex items-center justify-center gap-2 active:scale-95 transition-all"
+          className="w-full min-h-[52px] py-3 px-4 rounded-2xl bg-secondary-50 hover:bg-secondary-100 border border-secondary-200 text-secondary-800 text-sm font-bold flex items-center justify-center gap-2 active:scale-95 transition-all shadow-card"
         >
-          <UserCheck size={16} />
-          <span>Quick Demo Login (1-Tap Test)</span>
+          <UserCheck size={18} aria-hidden="true" />
+          <span>{getTranslation(language, 'quickDemoLogin')}</span>
         </button>
       </div>
 
-      <div className="text-center pt-3">
+      <div className="text-center pt-1">
         <Link
           to="/register"
-          className="text-sm font-bold text-brand-700 hover:underline"
+          className="inline-flex items-center justify-center min-h-[48px] px-4 text-base font-bold text-primary-700 hover:underline"
         >
           {getTranslation(language, 'newToApp')}
         </Link>
@@ -120,4 +121,3 @@ export default function LoginPage() {
     </div>
   );
 }
-

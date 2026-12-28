@@ -26,31 +26,35 @@ export default function UndoToast() {
   };
 
   return (
-    <div className="fixed bottom-20 left-4 right-4 z-50 max-w-md mx-auto">
-      <div className="flex items-center justify-between gap-3 p-3.5 rounded-2xl bg-slate-900 text-white shadow-2xl border border-slate-800 animate-slide-up">
-        <span className="text-sm font-medium line-clamp-1">
+    <div
+      className="fixed bottom-24 left-4 right-4 z-50 max-w-lg mx-auto"
+      role="status"
+      aria-live="polite"
+    >
+      <div className="flex items-center justify-between gap-3 p-3.5 rounded-2xl bg-ink-primary text-white shadow-elevated border border-surface-strong">
+        <span className="text-sm font-semibold line-clamp-1 pl-1">
           {message || getTranslation(language, 'deletedSuccess')}
         </span>
 
-        <div className="flex items-center gap-2">
+        <div className="flex items-center gap-2 shrink-0">
           <button
             onClick={handleUndo}
             type="button"
-            className="flex items-center gap-1.5 px-3 py-1.5 rounded-xl bg-brand-500 hover:bg-brand-600 text-white text-xs font-bold transition-all active:scale-95"
+            className="min-h-[48px] flex items-center gap-1.5 px-4 py-2 rounded-xl bg-primary-500 hover:bg-primary-600 text-white text-sm font-bold transition-colors"
           >
-            <RotateCcw size={14} />
+            <RotateCcw size={16} aria-hidden="true" />
             <span>{getTranslation(language, 'undo')}</span>
           </button>
           <button
             onClick={() => dispatch(hideUndoToast())}
             type="button"
-            className="p-1 rounded-lg text-slate-400 hover:text-white"
+            aria-label={getTranslation(language, 'cancel')}
+            className="min-w-[48px] min-h-[48px] rounded-xl text-surface-border hover:text-white flex items-center justify-center"
           >
-            <X size={16} />
+            <X size={18} />
           </button>
         </div>
       </div>
     </div>
   );
 }
-

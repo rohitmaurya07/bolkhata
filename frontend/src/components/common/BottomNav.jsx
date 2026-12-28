@@ -8,7 +8,7 @@ export default function BottomNav() {
   const language = useSelector((state) => state.auth.language) || 'hi';
 
   const navItems = [
-    { to: '/', icon: Home, labelKey: 'appName' },
+    { to: '/', icon: Home, labelKey: 'home' },
     { to: '/history', icon: ReceiptText, labelKey: 'history' },
     { to: '/summary', icon: BarChart3, labelKey: 'analytics' },
     { to: '/planned', icon: CalendarClock, labelKey: 'planned' },
@@ -16,26 +16,30 @@ export default function BottomNav() {
   ];
 
   return (
-    <nav className="fixed bottom-0 left-0 right-0 z-30 bg-white/95 backdrop-blur-md border-t border-warm-300 py-1.5 px-3 shadow-lg">
-      <div className="max-w-md mx-auto flex items-center justify-around">
+    <nav
+      aria-label="Main navigation"
+      className="fixed bottom-0 left-0 right-0 z-30 bg-surface-card border-t border-surface-border px-2 pt-1.5 pb-safe shadow-elevated"
+    >
+      <div className="max-w-lg mx-auto grid grid-cols-5 gap-1">
         {navItems.map((item) => {
           const Icon = item.icon;
           return (
             <NavLink
               key={item.to}
               to={item.to}
+              end={item.to === '/'}
               className={({ isActive }) =>
-                `flex flex-col items-center justify-center py-1 px-2.5 rounded-2xl min-w-[56px] transition-all select-none ${
+                `min-h-[54px] flex flex-col items-center justify-center py-1.5 px-1 rounded-2xl transition-colors select-none border ${
                   isActive
-                    ? 'text-brand-600 font-bold bg-brand-50 scale-105'
-                    : 'text-slate-500 hover:text-slate-800'
+                    ? 'text-primary-700 font-extrabold bg-primary-50 border-primary-200'
+                    : 'text-ink-secondary font-semibold border-transparent hover:text-ink-primary hover:bg-surface-subtle'
                 }`
               }
             >
               {({ isActive }) => (
                 <>
-                  <Icon size={22} strokeWidth={isActive ? 2.5 : 2} />
-                  <span className="text-[11px] mt-1 line-clamp-1 leading-tight">
+                  <Icon size={22} strokeWidth={isActive ? 2.5 : 2} aria-hidden="true" />
+                  <span className="text-xs mt-1 truncate max-w-full leading-tight">
                     {getTranslation(language, item.labelKey)}
                   </span>
                 </>
@@ -47,4 +51,3 @@ export default function BottomNav() {
     </nav>
   );
 }
-

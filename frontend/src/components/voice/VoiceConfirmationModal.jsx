@@ -41,7 +41,7 @@ export default function VoiceConfirmationModal() {
         ...parsedData,
         category: needsCategoryChoice ? '' : parsedData.category,
       });
-      setIsEditing(isAmbiguous); // Open edit fields directly if input was ambiguous!
+      setIsEditing(isAmbiguous);
       setCategoryError(false);
     }
   }, [parsedData, isAmbiguous]);
@@ -67,12 +67,11 @@ export default function VoiceConfirmationModal() {
       return;
     }
 
-    // If intent was planned expense
     if (editableData.source === 'planned' || editableData.action === 'planned_expense') {
       const dueDate = editableData.date ? new Date(editableData.date) : new Date();
       await dispatch(
         addPlannedExpense({
-          title: editableData.description || 'Upcoming bill',
+          title: editableData.description || getTranslation(language, 'planned'),
           amount: Number(editableData.amount),
           category: editableData.category || 'bills',
           dueDate: dueDate.toISOString(),
@@ -85,7 +84,7 @@ export default function VoiceConfirmationModal() {
           type: editableData.type || 'expense',
           amount: Number(editableData.amount),
           category: editableData.category || 'other',
-          categoryName: editableData.categoryName || 'Other',
+          categoryName: editableData.categoryName || getTranslation(language, 'categories', editableData.category || 'other'),
           categoryIcon: editableData.categoryIcon || 'Wallet',
           description: editableData.description || '',
           date: editableData.date ? new Date(editableData.date).toISOString() : new Date().toISOString(),
@@ -96,11 +95,10 @@ export default function VoiceConfirmationModal() {
       );
     }
 
-    // Trigger cheerful confetti effect!
     try {
       confetti({
-        particleCount: 40,
-        spread: 60,
+        particleCount: 35,
+        spread: 55,
         origin: { y: 0.8 },
       });
     } catch (_) {}
@@ -156,19 +154,25 @@ export default function VoiceConfirmationModal() {
   const isExpense = editableData.type === 'expense';
 
   return (
-    <div className="fixed inset-0 z-50 bg-slate-950/75 backdrop-blur-sm flex flex-col justify-end sm:justify-center p-4">
-      <div className="relative w-full max-w-md mx-auto bg-white rounded-3xl p-6 shadow-2xl border border-warm-300 animate-slide-up flex flex-col max-h-[90vh] overflow-y-auto">
+    <div
+      className="fixed inset-0 z-50 bg-ink-primary/70 backdrop-blur-[2px] flex flex-col justify-end sm:justify-center p-4"
+      role="dialog"
+      aria-modal="true"
+      aria-labelledby="voice-confirm-title"
+    >
+      <div className="relative w-full max-w-lg mx-auto bg-surface-card rounded-3xl p-6 shadow-elevated border border-surface-border flex flex-col max-h-[90vh] overflow-y-auto">
         {/* Header bar */}
-        <div className="flex items-center justify-between pb-3 border-b border-warm-200">
+        <div className="flex items-center justify-between pb-3 border-b border-surface-border">
           <div className="flex items-center gap-2">
             <span
-              className={`px-3 py-1 rounded-full text-xs font-black uppercase tracking-wider flex items-center gap-1 ${
+              id="voice-confirm-title"
+              className={`px-3.5 py-1.5 rounded-xl border text-sm font-extrabold flex items-center gap-1.5 ${
                 isExpense
-                  ? 'bg-rose-100 text-rose-800'
-                  : 'bg-emerald-100 text-emerald-800'
+                  ? 'bg-danger-50 border-danger-200 text-danger-800'
+                  : 'bg-success-50 border-success-200 text-success-800'
               }`}
             >
-              {isExpense ? <ArrowDownRight size={14} /> : <ArrowUpRight size={14} />}
+              {isExpense ? <ArrowDownRight size={16} aria-hidden="true" /> : <ArrowUpRight size={16} aria-hidden="true" />}
               {isExpense ? getTranslation(language, 'addExpense') : getTranslation(language, 'addIncome')}
             </span>
           </div>
@@ -176,38 +180,39 @@ export default function VoiceConfirmationModal() {
           <button
             onClick={() => dispatch(closeConfirmationModal())}
             type="button"
-            className="p-1.5 rounded-full text-slate-400 hover:text-slate-700 active:scale-90"
+            aria-label={getTranslation(language, 'cancel')}
+            className="min-w-[48px] min-h-[48px] rounded-2xl border border-surface-border text-ink-secondary hover:bg-surface-subtle flex items-center justify-center"
           >
-            <X size={20} />
+            <X size={22} />
           </button>
         </div>
 
         {/* Ambiguity Alert Notice */}
         {isAmbiguous && (
-          <div className="mt-3 p-3 rounded-2xl bg-amber-50 border border-amber-200 flex items-start gap-2.5 text-amber-900 text-xs">
-            <AlertTriangle size={18} className="text-amber-600 shrink-0 mt-0.5" />
+          <div className="mt-4 p-3.5 rounded-2xl bg-warning-50 border border-warning-200 flex items-start gap-3 text-warning-800 text-sm">
+            <AlertTriangle size={20} className="text-warning-600 shrink-0 mt-0.5" aria-hidden="true" />
             <div>
-              <p className="font-bold">Please check transaction details:</p>
-              <p>{confirmationPrompt || 'Amount or category was unclear from voice. Please review before saving.'}</p>
+              <p className="font-extrabold">{getTranslation(language, 'checkDetails')}</p>
+              <p className="mt-0.5">{confirmationPrompt || getTranslation(language, 'ambiguousHint')}</p>
             </div>
           </div>
         )}
 
         {/* Big Amount and Category Presentation */}
-        <div className="flex flex-col items-center justify-center my-5 p-4 rounded-3xl bg-warm-100 border border-warm-300">
-          <CategoryIcon category={editableData.category} size="lg" className="mb-2" />
+        <div className="flex flex-col items-center justify-center my-5 p-5 rounded-2xl bg-surface-base border border-surface-border">
+          <CategoryIcon category={editableData.category} size="lg" className="mb-3" />
 
-          {/* If Editing Amount */}
           {isEditing ? (
-            <div className="w-full flex items-center justify-center gap-1 my-2">
-              <span className="text-3xl font-extrabold text-slate-800">₹</span>
+            <div className="w-full flex items-center justify-center gap-1.5 my-2">
+              <span className="text-3xl font-black text-ink-primary">₹</span>
               <input
                 type="number"
                 min="1"
                 step="any"
                 value={editableData.amount || ''}
                 onChange={(e) => setEditableData({ ...editableData, amount: e.target.value })}
-                className="w-40 text-center text-4xl font-black bg-white rounded-2xl border-2 border-brand-500 py-1 text-slate-900 focus:outline-none"
+                aria-label={getTranslation(language, 'amount')}
+                className="w-44 text-center text-4xl font-black bg-surface-card rounded-2xl border-2 border-primary-500 py-2 text-ink-primary focus:outline-none"
                 placeholder="0"
                 autoFocus
               />
@@ -222,7 +227,7 @@ export default function VoiceConfirmationModal() {
             />
           )}
 
-          <p className="text-base font-extrabold text-slate-800 mt-1">
+          <p className="text-lg font-extrabold text-ink-primary mt-1">
             {editableData.category
               ? editableData.categoryName || getTranslation(language, 'categories', editableData.category)
               : getTranslation(language, 'selectCategory')}
@@ -230,20 +235,20 @@ export default function VoiceConfirmationModal() {
 
           {/* Raw spoken utterance with replay button */}
           {rawVoiceText && (
-            <div className="flex items-center gap-2 mt-2 px-3 py-1 rounded-full bg-white border border-warm-300 shadow-sm">
-              <span className="text-[11px] font-bold text-slate-500 uppercase tracking-wider">
-                {language === 'hi' ? 'आपने कहा:' : language === 'pa' ? 'ਤੁਸੀਂ ਕਿਹਾ:' : 'You said:'}
+            <div className="flex items-center gap-2 mt-3 px-3.5 py-1.5 rounded-2xl bg-secondary-50 border border-secondary-200 max-w-full">
+              <span className="text-xs font-bold text-secondary-800 shrink-0">
+                {getTranslation(language, 'youSaid')}
               </span>
-              <p className="text-xs text-slate-800 font-bold italic truncate max-w-[180px]">
+              <p className="text-sm text-ink-primary font-bold truncate">
                 &ldquo;{rawVoiceText}&rdquo;
               </p>
               <button
                 type="button"
                 onClick={handleReplaySpoken}
-                className="p-1 rounded-full text-brand-600 hover:text-brand-800 hover:bg-brand-50 active:scale-90 transition-all shrink-0"
-                title="Hear user words repeated"
+                aria-label={getTranslation(language, 'listenBtn')}
+                className="min-w-[44px] min-h-[44px] rounded-xl text-secondary-700 hover:bg-secondary-100 flex items-center justify-center shrink-0"
               >
-                <Volume2 size={16} />
+                <Volume2 size={20} />
               </button>
             </div>
           )}
@@ -252,23 +257,23 @@ export default function VoiceConfirmationModal() {
         {/* Visual Picture Category Picker for Expenses */}
         {isExpense && (
           <div
-            className={`mb-4 p-2.5 rounded-2xl border transition-all ${
+            className={`mb-4 p-3 rounded-2xl border transition-colors ${
               categoryError
-                ? 'bg-rose-50 border-rose-400 ring-2 ring-rose-300/50'
+                ? 'bg-danger-50 border-danger-600'
                 : !editableData.category
-                ? 'bg-amber-50/70 border-amber-200'
-                : 'bg-warm-50 border-warm-200'
+                ? 'bg-warning-50 border-warning-200'
+                : 'bg-surface-base border-surface-border'
             }`}
           >
-            <p className="text-[11px] font-extrabold text-slate-600 uppercase tracking-wider mb-2">
+            <p className="text-xs font-extrabold text-ink-secondary mb-2.5">
               {getTranslation(language, 'selectCategory')}
             </p>
             {categoryError && (
-              <p className="text-xs font-bold text-rose-700 mb-2">
+              <p className="text-sm font-bold text-danger-700 mb-2">
                 {getTranslation(language, 'pleaseSelectCategory')}
               </p>
             )}
-            <div className="grid grid-cols-4 gap-1.5">
+            <div className="grid grid-cols-4 gap-2">
               {EXPENSE_CATEGORIES.map((catKey) => {
                 const isSelected = editableData.category === catKey;
                 return (
@@ -283,19 +288,19 @@ export default function VoiceConfirmationModal() {
                       });
                       setCategoryError(false);
                     }}
-                    className={`relative flex flex-col items-center p-1.5 rounded-xl border transition-all active:scale-95 ${
+                    className={`relative min-h-[76px] flex flex-col items-center justify-center p-2 rounded-2xl border-2 transition-all active:scale-95 ${
                       isSelected
-                        ? 'bg-brand-50 border-brand-500 ring-2 ring-brand-500/30 shadow-sm'
-                        : 'bg-white border-warm-300'
+                        ? 'bg-primary-50 border-primary-500 shadow-card'
+                        : 'bg-surface-card border-surface-border hover:border-surface-strong'
                     }`}
                   >
                     {isSelected && (
-                      <span className="absolute -top-1 -right-1 w-4 h-4 rounded-full bg-brand-600 text-white flex items-center justify-center">
-                        <Check size={10} strokeWidth={3} />
+                      <span className="absolute -top-1.5 -right-1.5 w-5 h-5 rounded-full bg-primary-500 text-white flex items-center justify-center">
+                        <Check size={12} strokeWidth={3} />
                       </span>
                     )}
                     <CategoryIcon category={catKey} size="sm" />
-                    <span className="text-[10px] font-bold text-slate-700 mt-1 text-center line-clamp-1">
+                    <span className="text-xs font-bold text-ink-primary mt-1.5 text-center line-clamp-1">
                       {getTranslation(language, 'categories', catKey)}
                     </span>
                   </button>
@@ -305,28 +310,27 @@ export default function VoiceConfirmationModal() {
           </div>
         )}
 
-        {/* Details Checklist (Payment method, date, description) */}
-        <div className="space-y-2 mb-5 text-sm">
-          {/* Date Row */}
+        {/* Details Checklist */}
+        <div className="space-y-2.5 mb-5 text-sm">
           {isEditing ? (
-            <div className="flex flex-col gap-1.5 p-2.5 rounded-xl bg-warm-50 border border-warm-200">
+            <div className="flex flex-col gap-2 p-3 rounded-2xl bg-surface-base border border-surface-border">
               <div className="flex items-center justify-between">
-                <span className="text-slate-500 font-medium text-xs flex items-center gap-1">
-                  <Calendar size={13} className="text-slate-400" />
-                  {getTranslation(language, 'date')}:
+                <span className="text-ink-secondary font-bold text-xs flex items-center gap-1.5">
+                  <Calendar size={14} aria-hidden="true" />
+                  {getTranslation(language, 'date')}
                 </span>
-                <div className="flex gap-1.5">
+                <div className="flex gap-2">
                   <button
                     type="button"
                     onClick={() => handleSetQuickDate(0)}
-                    className="px-2 py-0.5 rounded-lg text-[10px] font-bold bg-white border border-warm-300 text-slate-700 active:scale-95 shadow-xs"
+                    className="min-h-[36px] px-3 py-1 rounded-xl text-xs font-bold bg-surface-card border border-surface-border text-ink-primary"
                   >
                     {getTranslation(language, 'today')}
                   </button>
                   <button
                     type="button"
                     onClick={() => handleSetQuickDate(1)}
-                    className="px-2 py-0.5 rounded-lg text-[10px] font-bold bg-white border border-warm-300 text-slate-700 active:scale-95 shadow-xs"
+                    className="min-h-[36px] px-3 py-1 rounded-xl text-xs font-bold bg-surface-card border border-surface-border text-ink-primary"
                   >
                     {getTranslation(language, 'yesterday')}
                   </button>
@@ -341,26 +345,26 @@ export default function VoiceConfirmationModal() {
                   newDate.setFullYear(y, m - 1, d);
                   setEditableData({ ...editableData, date: newDate.toISOString() });
                 }}
-                className="w-full bg-white border border-warm-300 rounded-lg px-2.5 py-1.5 text-xs font-bold text-slate-800 focus:outline-none focus:border-brand-500"
+                className="w-full min-h-[48px] bg-surface-card border border-surface-strong rounded-xl px-3 py-2 text-sm font-bold text-ink-primary"
               />
             </div>
           ) : (
-            <div className="flex items-center justify-between py-1.5 px-3 rounded-xl bg-warm-50 border border-warm-200">
-              <span className="text-slate-500 font-medium">{getTranslation(language, 'date')}:</span>
-              <span className="font-bold text-slate-800 text-xs flex items-center gap-1.5">
-                <Calendar size={13} className="text-slate-400" />
+            <div className="flex items-center justify-between py-2.5 px-3.5 rounded-2xl bg-surface-base border border-surface-border">
+              <span className="text-ink-secondary font-semibold">{getTranslation(language, 'date')}</span>
+              <span className="font-bold text-ink-primary flex items-center gap-1.5">
+                <Calendar size={15} className="text-secondary-600" aria-hidden="true" />
                 {formatDisplayDate(editableData.date)}
               </span>
             </div>
           )}
 
-          <div className="flex items-center justify-between py-1.5 px-3 rounded-xl bg-warm-50 border border-warm-200">
-            <span className="text-slate-500 font-medium">{getTranslation(language, 'paymentMethod')}:</span>
+          <div className="flex items-center justify-between py-2.5 px-3.5 rounded-2xl bg-surface-base border border-surface-border">
+            <span className="text-ink-secondary font-semibold">{getTranslation(language, 'paymentMethod')}</span>
             {isEditing ? (
               <select
                 value={editableData.paymentMethod || 'cash'}
                 onChange={(e) => setEditableData({ ...editableData, paymentMethod: e.target.value })}
-                className="bg-white border border-warm-300 rounded-lg px-2 py-1 text-xs font-bold"
+                className="min-h-[44px] bg-surface-card border border-surface-strong rounded-xl px-3 py-1.5 text-sm font-bold text-ink-primary"
               >
                 <option value="cash">{getTranslation(language, 'cash')}</option>
                 <option value="upi">{getTranslation(language, 'upi')}</option>
@@ -368,55 +372,55 @@ export default function VoiceConfirmationModal() {
                 <option value="card">{getTranslation(language, 'card')}</option>
               </select>
             ) : (
-              <span className="font-bold text-slate-800 uppercase tracking-wider text-xs">
+              <span className="font-bold text-ink-primary text-sm">
                 {getTranslation(language, editableData.paymentMethod || 'cash')}
               </span>
             )}
           </div>
 
-          {/* Description input if editing */}
           {isEditing && (
-            <div className="flex flex-col gap-1">
-              <label className="text-xs font-bold text-slate-500">Note / Description:</label>
+            <div className="flex flex-col gap-1.5">
+              <label className="text-xs font-bold text-ink-secondary">{getTranslation(language, 'notes')}</label>
               <input
                 type="text"
                 value={editableData.description || ''}
                 onChange={(e) => setEditableData({ ...editableData, description: e.target.value })}
-                placeholder="Add optional note"
-                className="bg-white border border-warm-300 rounded-xl px-3 py-2 text-sm focus:outline-none focus:border-brand-500"
+                placeholder={getTranslation(language, 'notesExpensePlaceholder')}
+                className="min-h-[48px] bg-surface-card border border-surface-strong rounded-2xl px-3.5 py-2.5 text-base font-medium text-ink-primary focus:outline-none focus:border-primary-500"
               />
             </div>
           )}
         </div>
 
-        {/* Primary Action Buttons */}
-        <div className="space-y-2.5">
+        {/* Primary Action Buttons — Green for Confirm/Success */}
+        <div className="space-y-3">
           <BigButton
             onClick={handleConfirmSave}
-            variant="primary"
+            variant="success"
             icon={Check}
+            size="xl"
             disabled={!editableData.amount || Number(editableData.amount) <= 0}
             className="w-full"
           >
             {getTranslation(language, 'confirmSave')}
           </BigButton>
 
-          <div className="grid grid-cols-2 gap-2">
+          <div className="grid grid-cols-2 gap-3">
             <button
               onClick={() => setIsEditing(!isEditing)}
               type="button"
-              className="flex items-center justify-center gap-1.5 py-3 px-4 rounded-2xl bg-white border border-warm-300 hover:border-slate-400 text-slate-700 font-bold text-sm active:scale-95 transition-all"
+              className="min-h-[52px] flex items-center justify-center gap-2 py-3 px-4 rounded-2xl bg-surface-subtle hover:bg-surface-border border border-surface-border text-ink-primary font-bold text-sm transition-colors"
             >
-              <Edit3 size={16} />
-              <span>{isEditing ? 'Done Editing' : getTranslation(language, 'manualEdit')}</span>
+              <Edit3 size={18} aria-hidden="true" />
+              <span>{isEditing ? getTranslation(language, 'doneEditing') : getTranslation(language, 'manualEdit')}</span>
             </button>
 
             <button
               onClick={handleTryAgain}
               type="button"
-              className="flex items-center justify-center gap-1.5 py-3 px-4 rounded-2xl bg-white border border-warm-300 hover:border-slate-400 text-slate-700 font-bold text-sm active:scale-95 transition-all"
+              className="min-h-[52px] flex items-center justify-center gap-2 py-3 px-4 rounded-2xl bg-primary-50 hover:bg-primary-100 border border-primary-200 text-primary-700 font-bold text-sm transition-colors"
             >
-              <RotateCcw size={16} />
+              <RotateCcw size={18} aria-hidden="true" />
               <span>{getTranslation(language, 'tryAgain')}</span>
             </button>
           </div>
@@ -425,4 +429,3 @@ export default function VoiceConfirmationModal() {
     </div>
   );
 }
-

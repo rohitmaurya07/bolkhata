@@ -1,112 +1,126 @@
-import React from 'react';
+import React, { useState } from 'react';
 import { useDispatch, useSelector } from 'react-redux';
-import { CheckCircle2, Clock, Trash2, Calendar, AlertCircle } from 'lucide-react';
+import { CheckCircle2, Trash2 } from 'lucide-react';
 import CategoryIcon from '../common/CategoryIcon.jsx';
 import AmountDisplay from '../common/AmountDisplay.jsx';
+import ConfirmDialog from '../common/ConfirmDialog.jsx';
 import { markPlannedAsPaid, deletePlannedExpense } from '../../store/plannedSlice.js';
 import { getTranslation } from '../../utils/i18n.js';
 
 export default function PlannedExpenseCard({ item }) {
   const dispatch = useDispatch();
   const language = useSelector((state) => state.auth.language) || 'hi';
+  const [confirmOpen, setConfirmOpen] = useState(false);
 
   const isPaid = item.status === 'paid';
   const dueDate = new Date(item.dueDate);
   const now = new Date();
-
-  // Calculate days remaining
   const diffTime = dueDate.getTime() - now.getTime();
   const diffDays = Math.ceil(diffTime / (1000 * 60 * 60 * 24));
 
   let dueBadgeText = '';
-  let badgeColor = 'bg-slate-100 text-slate-700';
+  let badgeColor = 'bg-surface-subtle border-surface-border text-ink-secondary';
 
   if (isPaid) {
     dueBadgeText = getTranslation(language, 'paid');
-    badgeColor = 'bg-emerald-100 text-emerald-800';
+    badgeColor = 'bg-success-50 border-success-200 text-success-800';
   } else if (diffDays < 0) {
-    dueBadgeText = 'Overdue';
-    badgeColor = 'bg-rose-100 text-rose-800 font-bold';
+    dueBadgeText = getTranslation(language, 'overdue');
+    badgeColor = 'bg-danger-50 border-danger-200 text-danger-800';
   } else if (diffDays === 0) {
-    dueBadgeText = 'Due Today';
-    badgeColor = 'bg-amber-100 text-amber-800 font-bold animate-pulse';
+    dueBadgeText = getTranslation(language, 'dueToday');
+    badgeColor = 'bg-warning-50 border-warning-200 text-warning-800';
   } else if (diffDays === 1) {
-    dueBadgeText = 'Due Tomorrow';
-    badgeColor = 'bg-blue-100 text-blue-800';
+    dueBadgeText = getTranslation(language, 'dueTomorrow');
+    badgeColor = 'bg-accent-50 border-accent-200 text-accent-800';
   } else {
-    dueBadgeText = `In ${diffDays} days`;
-    badgeColor = 'bg-warm-200 text-slate-700';
+    dueBadgeText = `${diffDays} ${getTranslation(language, 'dueInDays')}`;
+    badgeColor = 'bg-secondary-50 border-secondary-200 text-secondary-800';
   }
 
   const handleMarkPaid = () => {
     dispatch(markPlannedAsPaid(item._id));
   };
 
-  const handleDelete = () => {
+  const handleConfirmDelete = () => {
+    setConfirmOpen(false);
     dispatch(deletePlannedExpense(item._id));
   };
 
   return (
-    <div className={`p-4 rounded-3xl bg-white border transition-all shadow-sm ${
-      isPaid ? 'border-emerald-200 opacity-75' : 'border-warm-300'
-    }`}>
-      <div className="flex items-start justify-between gap-3">
-        <div className="flex items-center gap-3">
-          <CategoryIcon category={item.category || 'bills'} size="md" />
-          <div>
-            <h4 className="font-bold text-slate-900 text-base leading-tight">
-              {item.title}
-            </h4>
-            <div className="flex items-center gap-2 mt-1">
-              <span className={`px-2 py-0.5 rounded-full text-xs font-bold ${badgeColor}`}>
-                {dueBadgeText}
-              </span>
-              <span className="text-xs text-slate-500">
-                {dueDate.toLocaleDateString(
-                  language === 'hi' ? 'hi-IN' : language === 'pa' ? 'pa-IN' : 'en-IN',
-                  { day: 'numeric', month: 'short' }
-                )}
-              </span>
+    <>
+      <div
+        className={`p-4 rounded-2xl bg-surface-card border shadow-card ${
+          isPaid ? 'border-success-200 opacity-85' : 'border-surface-border'
+        }`}
+      >
+        <div className="flex items-start justify-between gap-3">
+          <div className="flex items-center gap-3 min-w-0">
+            <CategoryIcon category={item.category || 'bills'} size="md" />
+            <div className="min-w-0">
+              <h4 className="font-bold text-ink-primary text-base leading-snug truncate">
+                {item.title}
+              </h4>
+              <div className="flex items-center gap-2 mt-1 flex-wrap">
+                <span className={`px-2.5 py-0.5 rounded-lg border text-xs font-bold ${badgeColor}`}>
+                  {dueBadgeText}
+                </span>
+                <span className="text-xs font-medium text-ink-secondary">
+                  {dueDate.toLocaleDateString(
+                    language === 'hi' ? 'hi-IN' : language === 'pa' ? 'pa-IN' : 'en-IN',
+                    { day: 'numeric', month: 'short' }
+                  )}
+                </span>
+              </div>
             </div>
           </div>
+
+          <AmountDisplay amount={item.amount} type="neutral" size="md" />
         </div>
 
-        <AmountDisplay amount={item.amount} type="neutral" size="md" />
-      </div>
-
-      {item.notes && (
-        <p className="mt-2.5 text-xs text-slate-500 italic bg-warm-100 p-2 rounded-xl">
-          {item.notes}
-        </p>
-      )}
-
-      {/* Card Actions */}
-      <div className="mt-3.5 pt-3 border-t border-warm-200 flex items-center justify-between">
-        {!isPaid ? (
-          <button
-            onClick={handleMarkPaid}
-            type="button"
-            className="flex items-center gap-1.5 px-3.5 py-1.5 rounded-xl bg-emerald-600 hover:bg-emerald-700 text-white font-bold text-xs shadow-sm active:scale-95 transition-all"
-          >
-            <CheckCircle2 size={16} />
-            <span>{getTranslation(language, 'markAsPaid')}</span>
-          </button>
-        ) : (
-          <span className="text-xs font-bold text-emerald-700 flex items-center gap-1">
-            <CheckCircle2 size={15} />
-            <span>Added to expenses</span>
-          </span>
+        {item.notes && (
+          <p className="mt-3 text-sm text-ink-secondary bg-surface-base p-2.5 rounded-xl border border-surface-border">
+            {item.notes}
+          </p>
         )}
 
-        <button
-          onClick={handleDelete}
-          type="button"
-          className="p-1.5 rounded-xl text-slate-400 hover:text-rose-600 hover:bg-rose-50 transition-all"
-        >
-          <Trash2 size={16} />
-        </button>
+        <div className="mt-3.5 pt-3 border-t border-surface-border flex items-center justify-between gap-2">
+          {!isPaid ? (
+            <button
+              onClick={handleMarkPaid}
+              type="button"
+              className="min-h-[48px] flex items-center gap-2 px-4 py-2 rounded-2xl bg-success-600 hover:bg-success-700 text-white font-bold text-sm shadow-card active:scale-95 transition-all"
+            >
+              <CheckCircle2 size={18} aria-hidden="true" />
+              <span>{getTranslation(language, 'markAsPaid')}</span>
+            </button>
+          ) : (
+            <span className="text-sm font-bold text-success-700 flex items-center gap-1.5">
+              <CheckCircle2 size={18} aria-hidden="true" />
+              <span>{getTranslation(language, 'addedToExpenses')}</span>
+            </span>
+          )}
+
+          <button
+            onClick={() => setConfirmOpen(true)}
+            type="button"
+            aria-label={`${getTranslation(language, 'delete')} ${item.title}`}
+            className="min-w-[48px] min-h-[48px] rounded-2xl text-ink-muted hover:text-danger-700 hover:bg-danger-50 border border-transparent hover:border-danger-200 flex items-center justify-center transition-colors"
+          >
+            <Trash2 size={18} aria-hidden="true" />
+          </button>
+        </div>
       </div>
-    </div>
+
+      <ConfirmDialog
+        isOpen={confirmOpen}
+        title={getTranslation(language, 'confirmDeleteBillTitle')}
+        description={`${item.title} — ₹${Number(item.amount || 0).toLocaleString('en-IN')}. ${getTranslation(language, 'confirmDeleteBillDesc')}`}
+        confirmLabel={getTranslation(language, 'delete')}
+        cancelLabel={getTranslation(language, 'cancel')}
+        onConfirm={handleConfirmDelete}
+        onCancel={() => setConfirmOpen(false)}
+      />
+    </>
   );
 }
-

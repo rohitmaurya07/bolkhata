@@ -1,17 +1,18 @@
 import React, { useState } from 'react';
 import { useDispatch, useSelector } from 'react-redux';
 import { useNavigate } from 'react-router-dom';
-import { ArrowLeft, Check, Sparkles } from 'lucide-react';
+import { ArrowLeft, Check, Mic } from 'lucide-react';
 import { addTransaction } from '../store/transactionSlice.js';
+import { openVoiceModal } from '../store/uiSlice.js';
 import CategoryIcon from '../components/common/CategoryIcon.jsx';
 import BigButton from '../components/common/BigButton.jsx';
 import { getTranslation } from '../utils/i18n.js';
 import confetti from 'canvas-confetti';
 
 const INCOME_CATEGORIES = [
-  { key: 'salary', nameKey: 'salary' },
-  { key: 'business', nameKey: 'business' },
-  { key: 'other', nameKey: 'other' },
+  { key: 'salary' },
+  { key: 'business' },
+  { key: 'other' },
 ];
 
 export default function AddIncomePage() {
@@ -62,7 +63,7 @@ export default function AddIncomePage() {
       ).unwrap();
 
       try {
-        confetti({ particleCount: 45, spread: 60, origin: { y: 0.8 } });
+        confetti({ particleCount: 35, spread: 55, origin: { y: 0.8 } });
       } catch (_) {}
 
       navigate('/');
@@ -73,31 +74,48 @@ export default function AddIncomePage() {
     }
   };
 
+  const todayStr = new Date().toISOString().split('T')[0];
+  const yesterdayObj = new Date();
+  yesterdayObj.setDate(yesterdayObj.getDate() - 1);
+  const yesterdayStr = yesterdayObj.toISOString().split('T')[0];
+
   return (
-    <div className="pb-24 pt-2 px-4 max-w-md mx-auto space-y-5">
+    <div className="pb-28 pt-4 px-4 space-y-5">
       {/* Top Bar */}
       <div className="flex items-center gap-3">
         <button
           onClick={() => navigate(-1)}
           type="button"
-          className="p-2 rounded-2xl bg-white border border-warm-300 text-slate-700 active:scale-95"
+          aria-label={getTranslation(language, 'cancel')}
+          className="min-w-[48px] min-h-[48px] rounded-2xl bg-surface-card border border-surface-border text-ink-primary flex items-center justify-center active:scale-95 shadow-card"
         >
-          <ArrowLeft size={20} />
+          <ArrowLeft size={22} />
         </button>
-        <h2 className="text-xl font-extrabold text-slate-900">
+        <h2 className="text-xl font-black text-ink-primary">
           {getTranslation(language, 'addIncome')}
         </h2>
       </div>
 
+      {/* Quick Voice Shortcut */}
+      <button
+        type="button"
+        onClick={() => dispatch(openVoiceModal())}
+        className="w-full min-h-[52px] px-4 py-3 rounded-2xl bg-primary-50 border border-primary-200 text-primary-700 font-bold text-sm flex items-center justify-center gap-2 hover:bg-primary-100 transition-colors shadow-card"
+      >
+        <Mic size={18} aria-hidden="true" />
+        <span>{getTranslation(language, 'tapToSpeak')}</span>
+      </button>
+
       <form onSubmit={handleSubmit} className="space-y-5">
         {/* Huge Amount Input Display */}
-        <div className="p-6 rounded-3xl bg-emerald-50 border-2 border-emerald-200 flex flex-col items-center justify-center">
-          <label className="text-xs font-bold text-emerald-800 uppercase tracking-wider mb-1">
+        <div className="p-6 rounded-3xl bg-success-50 border-2 border-success-200 flex flex-col items-center justify-center shadow-card">
+          <label htmlFor="income-amount-input" className="text-sm font-bold text-success-800 mb-2">
             {getTranslation(language, 'amount')}
           </label>
           <div className="flex items-center justify-center gap-1">
-            <span className="text-4xl font-extrabold text-emerald-600">₹</span>
+            <span className="text-4xl font-black text-success-600">₹</span>
             <input
+              id="income-amount-input"
               type="number"
               min="1"
               step="any"
@@ -105,18 +123,17 @@ export default function AddIncomePage() {
               onChange={(e) => setAmount(e.target.value)}
               placeholder="0"
               autoFocus
-              className="w-48 text-center text-5xl font-black text-emerald-700 bg-transparent focus:outline-none placeholder:text-emerald-300"
+              className="w-48 text-center text-5xl font-black text-success-700 bg-transparent focus:outline-none placeholder:text-success-200 tabular-nums"
             />
           </div>
 
-          {/* Quick Add Chips */}
-          <div className="flex gap-2 mt-4">
+          <div className="flex flex-wrap justify-center gap-2 mt-5">
             {[500, 1000, 2000, 5000].map((val) => (
               <button
                 key={val}
                 type="button"
                 onClick={() => handleQuickAmount(val)}
-                className="px-3 py-1 rounded-xl bg-white text-xs font-bold text-emerald-700 border border-emerald-200 shadow-sm active:scale-95"
+                className="min-h-[44px] px-3.5 py-2 rounded-xl bg-surface-card text-sm font-bold text-success-700 border border-success-200 shadow-card active:scale-95"
               >
                 +₹{val}
               </button>
@@ -126,10 +143,10 @@ export default function AddIncomePage() {
 
         {/* Visual Category Selection Grid */}
         <div className="space-y-2">
-          <label className="text-xs font-extrabold text-slate-600 uppercase tracking-wider">
+          <label className="text-sm font-extrabold text-ink-primary block">
             {getTranslation(language, 'category')}
           </label>
-          <div className="grid grid-cols-3 gap-2">
+          <div className="grid grid-cols-3 gap-2.5">
             {INCOME_CATEGORIES.map((cat) => {
               const isSelected = selectedCategory === cat.key;
               return (
@@ -137,14 +154,19 @@ export default function AddIncomePage() {
                   key={cat.key}
                   type="button"
                   onClick={() => setSelectedCategory(cat.key)}
-                  className={`flex flex-col items-center p-3 rounded-2xl border transition-all active:scale-95 ${
+                  className={`relative min-h-[108px] flex flex-col items-center justify-center p-3 rounded-2xl border-2 transition-all active:scale-95 shadow-card ${
                     isSelected
-                      ? 'bg-emerald-50 border-emerald-500 shadow-md ring-2 ring-emerald-500/30'
-                      : 'bg-white border-warm-300 hover:border-slate-400'
+                      ? 'bg-success-50 border-success-600'
+                      : 'bg-surface-card border-surface-border hover:border-surface-strong'
                   }`}
                 >
+                  {isSelected && (
+                    <span className="absolute top-2 right-2 w-5 h-5 rounded-full bg-success-600 text-white flex items-center justify-center">
+                      <Check size={12} strokeWidth={3} />
+                    </span>
+                  )}
                   <CategoryIcon category={cat.key} size="md" />
-                  <span className="text-xs font-bold text-slate-800 mt-2 text-center line-clamp-1 leading-tight">
+                  <span className="text-xs font-extrabold text-ink-primary mt-2 text-center line-clamp-2 leading-tight">
                     {getTranslation(language, 'categories', cat.key)}
                   </span>
                 </button>
@@ -155,10 +177,10 @@ export default function AddIncomePage() {
 
         {/* Payment Method Toggle */}
         <div className="space-y-2">
-          <label className="text-xs font-extrabold text-slate-600 uppercase tracking-wider">
+          <label className="text-sm font-extrabold text-ink-primary block">
             {getTranslation(language, 'paymentMethod')}
           </label>
-          <div className="grid grid-cols-3 gap-2">
+          <div className="grid grid-cols-3 gap-2.5">
             {['cash', 'upi', 'bank'].map((m) => {
               const isSelected = paymentMethod === m;
               return (
@@ -166,10 +188,10 @@ export default function AddIncomePage() {
                   key={m}
                   type="button"
                   onClick={() => setPaymentMethod(m)}
-                  className={`py-3 px-2 rounded-2xl font-bold text-xs uppercase tracking-wider border transition-all active:scale-95 ${
+                  className={`min-h-[52px] py-3 px-2 rounded-2xl font-bold text-sm border transition-all active:scale-95 shadow-card ${
                     isSelected
-                      ? 'bg-slate-900 text-white border-slate-900 shadow-md'
-                      : 'bg-white text-slate-700 border-warm-300'
+                      ? 'bg-secondary-500 text-white border-secondary-600'
+                      : 'bg-surface-card text-ink-primary border-surface-border hover:border-surface-strong'
                   }`}
                 >
                   {getTranslation(language, m)}
@@ -180,39 +202,31 @@ export default function AddIncomePage() {
         </div>
 
         {/* Date and Description Inputs */}
-        <div className="grid grid-cols-2 gap-3">
+        <div className="space-y-4">
           <div>
-            <div className="flex items-center justify-between mb-1">
-              <label className="text-xs font-bold text-slate-600 block">
+            <div className="flex items-center justify-between mb-1.5">
+              <label htmlFor="income-date" className="text-sm font-extrabold text-ink-primary">
                 {getTranslation(language, 'date')}
               </label>
-              <div className="flex gap-1">
+              <div className="flex gap-2">
                 <button
                   type="button"
-                  onClick={() => setDate(new Date().toISOString().split('T')[0])}
-                  className={`text-[10px] px-1.5 py-0.5 rounded-md font-bold transition-all ${
-                    date === new Date().toISOString().split('T')[0]
-                      ? 'bg-emerald-100 text-emerald-800'
-                      : 'bg-warm-200 text-slate-600 hover:text-slate-900'
+                  onClick={() => setDate(todayStr)}
+                  className={`min-h-[36px] text-xs px-3 py-1 rounded-xl font-bold border ${
+                    date === todayStr
+                      ? 'bg-secondary-50 text-secondary-800 border-secondary-200'
+                      : 'bg-surface-card text-ink-secondary border-surface-border'
                   }`}
                 >
                   {getTranslation(language, 'today')}
                 </button>
                 <button
                   type="button"
-                  onClick={() => {
-                    const y = new Date();
-                    y.setDate(y.getDate() - 1);
-                    setDate(y.toISOString().split('T')[0]);
-                  }}
-                  className={`text-[10px] px-1.5 py-0.5 rounded-md font-bold transition-all ${
-                    (() => {
-                      const y = new Date();
-                      y.setDate(y.getDate() - 1);
-                      return date === y.toISOString().split('T')[0];
-                    })()
-                      ? 'bg-emerald-100 text-emerald-800'
-                      : 'bg-warm-200 text-slate-600 hover:text-slate-900'
+                  onClick={() => setDate(yesterdayStr)}
+                  className={`min-h-[36px] text-xs px-3 py-1 rounded-xl font-bold border ${
+                    date === yesterdayStr
+                      ? 'bg-secondary-50 text-secondary-800 border-secondary-200'
+                      : 'bg-surface-card text-ink-secondary border-surface-border'
                   }`}
                 >
                   {getTranslation(language, 'yesterday')}
@@ -220,41 +234,43 @@ export default function AddIncomePage() {
               </div>
             </div>
             <input
+              id="income-date"
               type="date"
               value={date}
               onChange={(e) => setDate(e.target.value)}
-              className="w-full p-3 rounded-2xl bg-white border border-warm-300 text-sm font-semibold text-slate-800 focus:outline-none focus:border-brand-500"
+              className="w-full min-h-[50px] px-3.5 py-2.5 rounded-2xl bg-surface-card border border-surface-strong text-base font-semibold text-ink-primary focus:outline-none focus:border-primary-500 shadow-card"
             />
           </div>
+
           <div>
-            <label className="text-xs font-bold text-slate-600 mb-1 block">
+            <label htmlFor="income-notes" className="text-sm font-extrabold text-ink-primary mb-1.5 block">
               {getTranslation(language, 'notes')}
             </label>
             <input
+              id="income-notes"
               type="text"
               value={description}
               onChange={(e) => setDescription(e.target.value)}
-              placeholder="e.g. Dukan ki bikri"
-              className="w-full p-3 rounded-2xl bg-white border border-warm-300 text-sm font-semibold text-slate-800 focus:outline-none focus:border-brand-500"
+              placeholder={getTranslation(language, 'notesIncomePlaceholder')}
+              className="w-full min-h-[50px] px-3.5 py-2.5 rounded-2xl bg-surface-card border border-surface-strong text-base font-medium text-ink-primary focus:outline-none focus:border-primary-500 shadow-card"
             />
           </div>
         </div>
 
-        {/* Big Save Button */}
+        {/* Green Save Button */}
         <div className="pt-2">
           <BigButton
             type="submit"
             disabled={!amount || Number(amount) <= 0 || isSubmitting}
-            variant="primary"
+            variant="success"
             icon={Check}
             size="xl"
             className="w-full"
           >
-            {getTranslation(language, 'confirmSave')}
+            {isSubmitting ? getTranslation(language, 'saving') : getTranslation(language, 'confirmSave')}
           </BigButton>
         </div>
       </form>
     </div>
   );
 }
-

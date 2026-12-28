@@ -26,21 +26,19 @@ export default function App() {
   const dispatch = useDispatch();
   const location = useLocation();
 
-  // Initialize offline sync monitor
   useOfflineSync({ autoMonitor: true });
 
   useEffect(() => {
     dispatch(loadUser());
   }, [dispatch]);
 
-  // Hide header and bottom nav on onboarding
   const isOnboarding = location.pathname === '/onboarding';
 
   return (
-    <div className="min-h-screen bg-warm-100 flex flex-col font-sans">
+    <div className="min-h-screen bg-surface-base text-ink-primary flex flex-col font-sans">
       {!isOnboarding && <Header />}
 
-      <main className="flex-1 w-full max-w-md mx-auto">
+      <main className="flex-1 w-full max-w-lg mx-auto">
         <Routes>
           <Route path="/" element={<HomePage />} />
           <Route path="/onboarding" element={<OnboardingPage />} />
@@ -58,11 +56,9 @@ export default function App() {
 
       {!isOnboarding && <BottomNav />}
 
-      {/* Global Modals & Notifications */}
       <VoiceOverlay />
       <VoiceConfirmationModal />
       <UndoToast />
     </div>
   );
 }
-

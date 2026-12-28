@@ -1,19 +1,15 @@
 import React from 'react';
 import { useDispatch, useSelector } from 'react-redux';
-import { useNavigate, useLocation } from 'react-router-dom';
-import { Globe, WifiOff, Volume2, User as UserIcon, RefreshCw, CheckCircle2, AlertCircle } from 'lucide-react';
+import { useNavigate } from 'react-router-dom';
+import { Globe, WifiOff, Settings, RefreshCw, AlertCircle } from 'lucide-react';
 import { setLanguage } from '../../store/authSlice.js';
 import { getTranslation } from '../../utils/i18n.js';
-import { useSpeechSynthesis } from '../../hooks/useSpeechSynthesis.js';
 
 export default function Header() {
   const dispatch = useDispatch();
   const navigate = useNavigate();
-  const location = useLocation();
-  const { language, user, isAuthenticated } = useSelector((state) => state.auth);
-  const { isOnline, isSyncing, pendingSyncCount, lastSyncedAt, syncError } = useSelector((state) => state.ui);
-  const summary = useSelector((state) => state.transactions.summary);
-  const { speak } = useSpeechSynthesis();
+  const { language } = useSelector((state) => state.auth);
+  const { isOnline, isSyncing, pendingSyncCount, syncError } = useSelector((state) => state.ui);
 
   const handleLanguageCycle = () => {
     const order = ['hi', 'pa', 'en'];
@@ -28,56 +24,48 @@ export default function Header() {
     en: 'English',
   };
 
-  const handleHearOverview = () => {
-    if (summary?.speechSummary) {
-      speak(summary.speechSummary, language);
-    } else {
-      const msg = language === 'hi' ? 'बोल खाता में आपका स्वागत है।' :
-                  language === 'pa' ? 'ਬੋਲ ਖਾਤਾ ਵਿੱਚ ਤੁਹਾਡਾ ਸਵਾਗਤ ਹੈ।' :
-                  'Welcome to BolKhata.';
-      speak(msg, language);
-    }
-  };
-
   return (
-    <header className="sticky top-0 z-30 bg-warm-100/95 backdrop-blur-md border-b border-warm-300 px-4 py-3">
-      <div className="max-w-md mx-auto flex items-center justify-between">
+    <header className="sticky top-0 z-30 bg-surface-card/95 backdrop-blur-sm border-b border-surface-border px-4 py-2.5 shadow-card">
+      <div className="max-w-lg mx-auto flex items-center justify-between gap-2">
         {/* Brand */}
-        <div
+        <button
+          type="button"
           onClick={() => navigate('/')}
-          className="flex items-center gap-2 cursor-pointer select-none active:scale-95 transition-transform"
+          aria-label={getTranslation(language, 'appName')}
+          className="min-h-[48px] flex items-center gap-2.5 text-left rounded-2xl pr-2 active:scale-[0.98] transition-transform"
         >
-          <div className="w-10 h-10 rounded-2xl bg-brand-500 text-white flex items-center justify-center font-bold text-xl shadow-sm">
+          <div className="w-11 h-11 rounded-2xl bg-primary-500 text-white flex items-center justify-center font-black text-lg shadow-card shrink-0">
             बोल
           </div>
           <div>
-            <h1 className="font-extrabold text-xl leading-tight text-slate-900 tracking-tight">
+            <h1 className="font-black text-lg leading-tight text-ink-primary tracking-tight">
               {getTranslation(language, 'appName')}
             </h1>
-            <p className="text-xs text-slate-500 font-medium">
+            <p className="text-xs text-ink-secondary font-medium leading-tight">
               {getTranslation(language, 'tagline')}
             </p>
           </div>
-        </div>
+        </button>
 
         {/* Action Controls */}
-        <div className="flex items-center gap-1.5">
-          {/* Offline Indicator */}
+        <div className="flex items-center gap-2" aria-live="polite">
           {!isOnline && (
-            <div
+            <button
+              type="button"
+              onClick={() => navigate('/settings')}
               title={getTranslation(language, 'offlineStatus')}
-              className="flex items-center gap-1 px-2 py-1 rounded-full bg-amber-100 text-amber-800 text-xs font-semibold"
+              className="min-h-[48px] flex items-center gap-1.5 px-3 rounded-2xl bg-warning-50 border border-warning-200 text-warning-800 text-xs font-bold"
             >
-              <WifiOff size={13} />
-              <span>Offline{pendingSyncCount > 0 ? ` (${pendingSyncCount})` : ''}</span>
-            </div>
+              <WifiOff size={16} aria-hidden="true" />
+              <span className="hidden sm:inline">Offline</span>
+              {pendingSyncCount > 0 && <span>({pendingSyncCount})</span>}
+            </button>
           )}
 
-          {/* Sync Status Badge */}
           {isOnline && isSyncing && (
-            <div className="flex items-center gap-1 px-2 py-1 rounded-full bg-blue-100 text-blue-800 text-xs font-semibold">
-              <RefreshCw size={12} className="animate-spin" />
-              <span>Syncing...</span>
+            <div className="min-h-[48px] flex items-center gap-1.5 px-3 rounded-2xl bg-secondary-50 border border-secondary-200 text-secondary-700 text-xs font-bold">
+              <RefreshCw size={15} className="animate-spin" aria-hidden="true" />
+              <span className="hidden sm:inline">{getTranslation(language, 'syncing')}</span>
             </div>
           )}
 
@@ -85,68 +73,35 @@ export default function Header() {
             <button
               type="button"
               onClick={() => navigate('/settings')}
-              title={syncError}
-              className="flex items-center gap-1 px-2 py-1 rounded-full bg-rose-100 text-rose-800 text-xs font-semibold"
+              aria-label={getTranslation(language, 'syncFailed')}
+              className="min-h-[48px] flex items-center gap-1 px-2.5 rounded-2xl bg-danger-50 border border-danger-200 text-danger-700 text-xs font-bold"
             >
-              <AlertCircle size={12} />
-              <span>{getTranslation(language, 'syncFailed')}</span>
+              <AlertCircle size={16} aria-hidden="true" />
             </button>
           )}
-
-          {isOnline && !isSyncing && !syncError && pendingSyncCount > 0 && (
-            <button
-              type="button"
-              onClick={() => navigate('/settings')}
-              className="flex items-center gap-1 px-2 py-1 rounded-full bg-amber-100 text-amber-800 text-xs font-semibold"
-            >
-              <span>{pendingSyncCount} {getTranslation(language, 'pendingSync')}</span>
-            </button>
-          )}
-
-          {isOnline && !isSyncing && !syncError && pendingSyncCount === 0 && isAuthenticated && lastSyncedAt && (
-            <button
-              type="button"
-              onClick={() => navigate('/settings')}
-              title={`${getTranslation(language, 'lastSynced')}: ${new Date(lastSyncedAt).toLocaleTimeString([], { hour: '2-digit', minute: '2-digit' })}`}
-              className="flex items-center gap-1 px-2 py-1 rounded-full bg-emerald-100 text-emerald-800 text-xs font-semibold"
-            >
-              <CheckCircle2 size={12} />
-              <span>{getTranslation(language, 'synced')}</span>
-            </button>
-          )}
-
-          {/* Audio Overview Button */}
-          <button
-            onClick={handleHearOverview}
-            type="button"
-            className="w-9 h-9 rounded-full bg-brand-50 border border-brand-200 text-brand-700 flex items-center justify-center hover:bg-brand-100 active:scale-90 transition-all shadow-sm"
-            title="Hear Audio Summary"
-          >
-            <Volume2 size={18} />
-          </button>
 
           {/* Language Switcher Pill */}
           <button
             onClick={handleLanguageCycle}
             type="button"
-            className="flex items-center gap-1 px-2.5 py-1.5 rounded-full bg-white border border-warm-300 hover:border-brand-500 text-slate-800 text-xs font-bold shadow-sm active:scale-95 transition-all"
-            title="Switch Language"
+            aria-label={`${getTranslation(language, 'language')}: ${langLabels[language] || 'हिन्दी'}`}
+            className="min-h-[48px] flex items-center gap-1.5 px-3.5 rounded-2xl bg-secondary-50 border border-secondary-200 hover:border-secondary-500 text-secondary-800 text-sm font-bold active:scale-95 transition-all"
           >
-            <Globe size={14} className="text-brand-600" />
+            <Globe size={18} className="text-secondary-600 shrink-0" aria-hidden="true" />
             <span>{langLabels[language] || 'हिन्दी'}</span>
           </button>
 
-          {/* Profile / Settings Button */}
+          {/* Settings Button */}
           <button
             onClick={() => navigate('/settings')}
             type="button"
-            className="w-9 h-9 rounded-full bg-white border border-warm-300 text-slate-700 flex items-center justify-center hover:border-brand-500 active:scale-90 transition-all shadow-sm"
+            aria-label={getTranslation(language, 'settings')}
+            className="min-w-[48px] min-h-[48px] rounded-2xl bg-surface-card border border-surface-border text-ink-primary flex items-center justify-center hover:border-primary-500 active:scale-95 transition-all shadow-card"
           >
-            <UserIcon size={17} />
+            <Settings size={20} aria-hidden="true" />
           </button>
         </div>
       </div>
     </header>
   );
 }
-

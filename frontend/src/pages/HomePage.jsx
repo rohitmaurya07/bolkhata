@@ -1,20 +1,21 @@
 import React, { useEffect } from 'react';
 import { useDispatch, useSelector } from 'react-redux';
 import { useNavigate } from 'react-router-dom';
-import { Plus, Minus, ArrowUpRight, ArrowDownRight, ChevronRight, TrendingUp, Sparkles } from 'lucide-react';
+import { Plus, Minus, ArrowUpRight, ArrowDownRight, Wallet, ChevronRight, ReceiptText } from 'lucide-react';
 import { fetchSummary, fetchTransactions } from '../store/transactionSlice.js';
 import AmountDisplay from '../components/common/AmountDisplay.jsx';
 import MicButton from '../components/common/MicButton.jsx';
 import BigButton from '../components/common/BigButton.jsx';
 import AudioSummaryPlayer from '../components/common/AudioSummaryPlayer.jsx';
 import TransactionCard from '../components/transactions/TransactionCard.jsx';
+import EmptyState from '../components/common/EmptyState.jsx';
 import { getTranslation } from '../utils/i18n.js';
 
 export default function HomePage() {
   const dispatch = useDispatch();
   const navigate = useNavigate();
   const language = useSelector((state) => state.auth.language) || 'hi';
-  const { summary, items: transactions, isLoading } = useSelector((state) => state.transactions);
+  const { summary, items: transactions } = useSelector((state) => state.transactions);
   const user = useSelector((state) => state.auth.user);
 
   useEffect(() => {
@@ -23,77 +24,83 @@ export default function HomePage() {
   }, [dispatch, language]);
 
   const recentTransactions = transactions.slice(0, 5);
+  const todayLabel = new Date().toLocaleDateString(
+    language === 'hi' ? 'hi-IN' : language === 'pa' ? 'pa-IN' : 'en-IN',
+    { weekday: 'short', day: 'numeric', month: 'short' }
+  );
 
   return (
-    <div className="pb-24 pt-2 px-4 max-w-md mx-auto space-y-5">
-      {/* Friendly greeting */}
-      <div className="flex items-center justify-between">
+    <div className="pb-28 pt-4 px-4 space-y-6">
+      {/* Friendly Greeting & Today Date */}
+      <div className="flex items-center justify-between gap-2">
         <div>
-          <h2 className="text-sm font-semibold text-slate-500">
-            {language === 'hi' ? 'नमस्ते,' : language === 'pa' ? 'ਸਤਿ ਸ੍ਰੀ ਅਕਾਲ,' : 'Hello,'}
-          </h2>
-          <p className="text-xl font-extrabold text-slate-900">
-            {user?.name || 'BolKhata User'}
+          <p className="text-sm font-semibold text-ink-secondary">
+            {getTranslation(language, 'greeting')},
           </p>
+          <h2 className="text-2xl font-black text-ink-primary tracking-tight">
+            {user?.name || getTranslation(language, 'defaultUser')}
+          </h2>
         </div>
-        <div className="px-3 py-1 rounded-full bg-brand-100 text-brand-800 text-xs font-bold flex items-center gap-1">
-          <Sparkles size={13} />
-          <span>{getTranslation(language, 'today')}</span>
-        </div>
+        <span className="px-3.5 py-1.5 rounded-xl bg-secondary-50 border border-secondary-200 text-secondary-800 text-sm font-bold">
+          {todayLabel}
+        </span>
       </div>
 
-      {/* Main Financial Balance & Summary Card */}
-      <div className="relative overflow-hidden p-5 rounded-3xl bg-gradient-to-br from-slate-900 to-slate-800 text-white shadow-xl">
-        <div className="relative z-10">
-          <span className="text-xs uppercase font-extrabold tracking-wider text-slate-400">
+      {/* Primary Voice Action — Warm Orange Hero */}
+      <MicButton />
+
+      {/* Clean, Tinted Today's Summary */}
+      <section
+        aria-label={getTranslation(language, 'todayExpense')}
+        className="p-5 rounded-3xl bg-surface-card border border-surface-border shadow-card space-y-4"
+      >
+        <div className="p-4 rounded-2xl bg-danger-50/80 border border-danger-200">
+          <span className="text-sm font-bold text-danger-800 flex items-center gap-1.5">
+            <ArrowDownRight size={17} className="text-danger-600" aria-hidden="true" />
             {getTranslation(language, 'todayExpense')}
           </span>
           <div className="mt-1">
             <AmountDisplay
               amount={summary.totalExpense}
-              type="neutral"
+              type="expense"
               size="xl"
-              className="text-white"
+            />
+          </div>
+        </div>
+
+        <div className="grid grid-cols-2 gap-3">
+          <div className="p-3.5 rounded-2xl bg-success-50 border border-success-200">
+            <span className="text-xs font-bold text-success-800 flex items-center gap-1">
+              <ArrowUpRight size={15} aria-hidden="true" />
+              {getTranslation(language, 'todayIncome')}
+            </span>
+            <AmountDisplay
+              amount={summary.totalIncome}
+              type="income"
+              size="md"
+              className="mt-1"
             />
           </div>
 
-          <div className="grid grid-cols-2 gap-3 mt-4 pt-4 border-t border-slate-700/60">
-            <div className="bg-slate-800/80 p-3 rounded-2xl border border-slate-700/50">
-              <span className="text-[11px] font-bold text-emerald-400 flex items-center gap-1">
-                <ArrowUpRight size={13} />
-                {getTranslation(language, 'todayIncome')}
-              </span>
-              <AmountDisplay
-                amount={summary.totalIncome}
-                type="income"
-                size="md"
-                className="mt-0.5 text-emerald-400"
-              />
-            </div>
-
-            <div className="bg-slate-800/80 p-3 rounded-2xl border border-slate-700/50">
-              <span className="text-[11px] font-bold text-slate-300 flex items-center gap-1">
-                <TrendingUp size={13} />
-                {getTranslation(language, 'netBalance')}
-              </span>
-              <AmountDisplay
-                amount={summary.netBalance}
-                type="balance"
-                size="md"
-                className="mt-0.5 text-emerald-300"
-              />
-            </div>
+          <div className="p-3.5 rounded-2xl bg-secondary-50 border border-secondary-200">
+            <span className="text-xs font-bold text-secondary-800 flex items-center gap-1">
+              <Wallet size={15} aria-hidden="true" />
+              {getTranslation(language, 'netBalance')}
+            </span>
+            <AmountDisplay
+              amount={summary.netBalance}
+              type="balance"
+              size="md"
+              className="mt-1"
+            />
           </div>
         </div>
-      </div>
+      </section>
 
-      {/* Audio Text-To-Speech Summary Player */}
+      {/* Listen to Today's Summary (Teal) */}
       <AudioSummaryPlayer period="today" />
 
-      {/* PROMINENT CENTRAL MICROPHONE BUTTON */}
-      <MicButton />
-
-      {/* Large Manual Entry Action Buttons */}
+      {/* Manual Entry Alternatives */}
       <div className="grid grid-cols-2 gap-3">
         <BigButton
           onClick={() => navigate('/add-expense')}
@@ -114,36 +121,36 @@ export default function HomePage() {
         </BigButton>
       </div>
 
-      {/* Recent Transactions List Preview */}
-      <div className="space-y-3 pt-2">
+      {/* Recent Transactions List */}
+      <section aria-label={getTranslation(language, 'recentTransactions')} className="space-y-3">
         <div className="flex items-center justify-between">
-          <h3 className="font-extrabold text-lg text-slate-900">
+          <h3 className="font-extrabold text-lg text-ink-primary">
             {getTranslation(language, 'recentTransactions')}
           </h3>
           <button
             onClick={() => navigate('/history')}
             type="button"
-            className="flex items-center gap-1 text-xs font-bold text-brand-700 hover:text-brand-800"
+            className="min-h-[44px] px-3.5 rounded-xl bg-secondary-50 border border-secondary-200 flex items-center gap-1 text-sm font-bold text-secondary-800 hover:bg-secondary-100 transition-colors"
           >
             <span>{getTranslation(language, 'viewAll')}</span>
-            <ChevronRight size={16} />
+            <ChevronRight size={18} aria-hidden="true" />
           </button>
         </div>
 
         {recentTransactions.length > 0 ? (
-          <div className="space-y-2">
+          <div className="space-y-2.5">
             {recentTransactions.map((txn) => (
               <TransactionCard key={txn._id || txn.offlineId} transaction={txn} />
             ))}
           </div>
         ) : (
-          <div className="p-8 rounded-3xl bg-white border border-warm-300 text-center text-slate-400">
-            <p className="font-medium text-sm">{getTranslation(language, 'noTransactions')}</p>
-            <p className="text-xs mt-1 text-slate-400">माइक दबाकर बोलें या ऊपर दिए बटन से जोड़ें</p>
-          </div>
+          <EmptyState
+            icon={ReceiptText}
+            title={getTranslation(language, 'noTransactions')}
+            hint={getTranslation(language, 'noTransactionsHint')}
+          />
         )}
-      </div>
+      </section>
     </div>
   );
 }
-
